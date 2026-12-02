@@ -10,8 +10,8 @@
 <style>
 /* VOICE occasion: a small raising sim, warm and bickering at Cresses's, heavy underneath at 들물녘
    IDEA an old handheld life-sim: pixel rooms you walk between, a hand-drawn character living in them
-   PICTURE the current pixel-art room with Hedreed's original sprite inside; a house map beside it
-   COLOUR plum-black ground, cream dialog and buttons, Hedreed red; Cresses's house glows orange and teal; sea blue takes over on 들물녘
+   PICTURE the current pixel-art room with Headlead's original sprite inside; a house map beside it
+   COLOUR plum-black ground, cream dialog and buttons, Headlead red; Cresses's house glows orange and teal; sea blue takes over on 들물녘
    TYPE Do Hyeon for titles, speaker chips, buttons + IBM Plex Sans KR for text
    LAYOUT laptop: room, stats, dialog left (sticky); map, d-pad, actions right; phone: room, stats, dialog, map, actions */
 :root{color-scheme:dark;--bg:#1d1420;--panel:#2a1e2e;--ink:#f6eee8;--mute:#bfaec2;--red:#ff2b2b;--acc:#e0641e;--cream:#fff8ef;--dark:#1d1420}
@@ -259,6 +259,24 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:400 
 html[lang=en] .log:empty::before{content:"No entries yet."}
 html[lang=en] body{word-break:normal}
 html[lang=en] .sb{grid-template-columns:5.8em minmax(0,1fr)}
+
+/* Headlead immersive mode: original sprites and room geometry retained */
+#explorebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#100d16;border-top:1px solid #534455;color:#e9dfec;font-size:13px}
+#explorebar button,.fp-controls button,#fpInteract,#fpInspect{border:1px solid #c6b5c9;border-radius:5px;background:rgba(12,9,18,.84);color:#fff;font:inherit;cursor:pointer;min-height:38px;padding:6px 12px}
+#explorebar button[aria-pressed=true]{background:#e8d6e6;color:#211722;border-color:#e8d6e6}
+#fpsmeter{margin-left:auto;font-variant-numeric:tabular-nums;color:#c6b8cc}
+#fpHud{position:absolute;inset:0;pointer-events:none;z-index:4;color:#fff;text-shadow:0 2px 5px #000}
+#fpHud[hidden]{display:none}#fpHud button{pointer-events:auto;touch-action:none}
+#fpReticle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:10px;border:1px solid #fff;border-radius:50%;box-shadow:0 0 4px #000}
+#fpReticle.near{border-color:#ff9a8f;background:#ff9a8f;box-shadow:0 0 9px #ff6e79}
+#fpHint{position:absolute;left:50%;top:58%;transform:translateX(-50%);white-space:nowrap;background:#151019cb;padding:5px 9px;border-radius:4px;font-size:13px}
+.fp-controls{position:absolute;bottom:9px;left:10px;display:grid;grid-template-columns:repeat(3,43px);gap:4px}.fp-controls button{padding:0;min-height:42px;font-size:20px}.fp-controls [data-walk=w]{grid-column:2}.fp-controls [data-walk=a]{grid-row:2;grid-column:1}.fp-controls [data-walk=s]{grid-row:2;grid-column:2}.fp-controls [data-walk=d]{grid-row:2;grid-column:3}
+.fp-right{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-direction:column}#fpInteract:disabled{opacity:.4}html.fp-active #gl{touch-action:none;cursor:grab}html.fp-active #gl:active{cursor:grabbing}html.fp-active .stage{aspect-ratio:16/10}html.fp-active .pad button{width:30px;height:30px;background:#18111ed9}html.fp-active .view{border-color:#57455d}
+html.fp-active .dlg{background:linear-gradient(140deg,#15101c,#0b0910);border-width:2px;border-color:#a18ba7;box-shadow:0 8px 25px #0005}html.fp-active .stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 42px #140b2066;z-index:1}
+html.fp-wide .scene{position:static}html.fp-wide #game{grid-template-columns:1fr;max-width:1100px;margin:auto}html.fp-wide .stage{aspect-ratio:16/9;max-height:72dvh}html.fp-wide .panel{grid-template-columns:1fr 1fr;align-items:start}html.fp-wide .panel .acts{grid-column:1/-1}html.fp-wide .panel .ah{grid-column:1/-1}html.fp-active .stage::after{box-shadow:inset 0 0 65px var(--fp-mood,#140b2044);transition:box-shadow 2s ease} @media(max-width:600px){html.fp-wide .panel{grid-template-columns:1fr}}
+#fpInspectNote{position:absolute;left:12px;top:12px;max-width:75%;background:#100d16eb;border:1px solid #a18ba7;padding:10px 13px;border-radius:4px;font-size:14px;z-index:6;pointer-events:none;white-space:pre-line}
+@media(pointer:fine){.fp-controls{opacity:.65}.fp-controls:hover{opacity:1}}@media(max-width:600px){#fpHint{font-size:11px;top:55%}.fp-controls{grid-template-columns:repeat(3,36px)}.fp-controls button{min-height:34px}#explorebar{font-size:12px}.fp-right button{font-size:12px;min-height:34px!important}}
+
 </style>
 </head>
 <body>
@@ -325,8 +343,10 @@ html[lang=en] .sb{grid-template-columns:5.8em minmax(0,1fr)}
       <div class="tags"><span class="tag" id="tagL"></span><span class="tag" id="tagR"></span></div>
       <div class="fx" id="fx"></div>
       <div class="pad" id="pad"><button data-d="u"></button><button data-d="l"></button><button data-d="r"></button><button data-d="d"></button></div>
-      <div class="toast" id="toast" hidden role="status"></div>
+      <div id="fpHud" hidden><div id="fpReticle"></div><span id="fpHint" hidden></span><div class="fp-controls" aria-label="Move"><button data-walk="w" aria-label="Forward">▲</button><button data-walk="a" aria-label="Left">◀</button><button data-walk="s" aria-label="Back">▼</button><button data-walk="d" aria-label="Right">▶</button></div><div class="fp-right"><button id="fpInspect">관찰</button><button id="fpInteract">대화 [E]</button></div><div id="fpInspectNote" hidden></div></div>
+       <div class="toast" id="toast" hidden role="status"></div>
     </div>
+    <div id="explorebar"><button id="fpToggle" aria-pressed="true">1인칭</button><button id="fpWide" aria-pressed="false">화면 확대</button><button id="fpQuality">화질</button><button id="fpVoice" aria-pressed="false">음성</button><span id="fpHelp"></span><span id="fpsmeter"></span></div>
     </div>
     <div class="dlg" id="dlg"></div>
   </section>
@@ -347,7 +367,7 @@ var SPR={"1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZIAAAGDCAYAAAABCJb
 </script>
 <script>
 window.HLANG=(()=>{try{return localStorage.getItem('hed-lang')==='en'?'en':'ko'}catch(e){return'ko'}})();
-if(window.HLANG==='en'){(()=>{const T={"헤드리드 키우기": "Raising Hedreed", "맵을 고르면 플레이어가 정해져요.": "Choosing a map decides who you play.", "멈춤": "Pause", "1배": "1×", "2배": "2×", "4배": "4×", "저장": "Save", "설정": "Settings", "처음부터": "New Game", "세이브": "Save", "엔딩 기록": "Endings", "헤드리드 팬게임 · 대사는 화면을 눌러 넘겨요": "A Hedreed fan game · tap the screen to advance dialogue", "닫기": "Close", "← 타이틀로": "← Title", "크레서스의 집": "Cresses's House", "플레이어: 크레서스": "Player: Cresses", "처음 만난 날 \"사랑한다네!\"라는 고백과 함께 헤드리드의 게이트가 된 크레서스. 집을 엉망으로 만들고 알 수 없는 종족의 시쳇조각까지 침실에 들여놓는 그에게 까칠한 존댓말로 투덜대면서도 케이크와 쿠키를 굽는다. 크레서스에게 남은 시간은 14일.": "Cresses became Hedreed's Gate on the day they met, along with a confession: \"I love you!\" Hedreed wrecks the house and even drags a corpse chunk from some unknown species into the bedroom. Cresses grumbles at him in prickly formal speech, yet still bakes him cakes and cookies. Cresses has 14 days left.", "시작": "Start", "잠김": "Locked", "들물녘": "Tideside", "플레이어: 기노스": "Player: Ginos", "비밀번호를 아는 사람만 들어갈 수 있어요.": "Only those who know the password may enter.", "열기": "Open", "크레서스를 자기 손으로 보낸 뒤 무너진 헤드리드. 임시 게이트를 자처한 기노스는 그를 안식처 들물녘으로 데려와, 자신이 크레서스로 보이는 환각을 건다. 7일 뒤, 환각을 거둘지 정해야 한다.": "Hedreed fell apart after sending Cresses off with his own hands. Ginos volunteers as his temporary Gate, brings him to the refuge of Tideside, and casts an illusion so that Ginos looks like Cresses. In 7 days, you must decide whether to lift the illusion.", "자살이 언급되는 엔딩이 있어요.": "One ending mentions suicide.", "건너뛰기": "Skip", "상점": "Shop", "사기": "Buy", "가방": "Bag", "지도": "Map", "방을 눌러 이동": "tap a room to move", "기록": "Log", "이야기 다시 보기": "Replay stories", "엔딩 도감": "Ending gallery", "타이틀로": "Back to title", "관리자 키우기. 무지개 배경에 하얀 옷을 입은 헤드리드 인형.": "Raising the Administrator. A Hedreed plush in white clothes on a rainbow background.", "타이틀 메뉴": "Title menu", "비밀번호": "Password", "이야기": "Story", "이야기 일러스트": "Story illustration", "선택지": "Choices", "3D로 만든 방": "Room rendered in 3D", "도트로 그린 방": "Room drawn in pixel art", "헤드리드": "Hedreed", "상태": "Status", "상태 수치 보기": "View exact stats"};document.documentElement.lang='en';document.title=T[document.title]||document.title;
+if(window.HLANG==='en'){(()=>{const T={"헤드리드 키우기": "Raising Headlead", "맵을 고르면 플레이어가 정해져요.": "Choosing a map decides who you play.", "멈춤": "Pause", "1배": "1×", "2배": "2×", "4배": "4×", "저장": "Save", "설정": "Settings", "처음부터": "New Game", "세이브": "Save", "엔딩 기록": "Endings", "헤드리드 팬게임 · 대사는 화면을 눌러 넘겨요": "A Headlead fan game · tap the screen to advance dialogue", "닫기": "Close", "← 타이틀로": "← Title", "크레서스의 집": "Cresses's House", "플레이어: 크레서스": "Player: Cresses", "처음 만난 날 \"사랑한다네!\"라는 고백과 함께 헤드리드의 게이트가 된 크레서스. 집을 엉망으로 만들고 알 수 없는 종족의 시쳇조각까지 침실에 들여놓는 그에게 까칠한 존댓말로 투덜대면서도 케이크와 쿠키를 굽는다. 크레서스에게 남은 시간은 14일.": "Cresses became Headlead's Gate on the day they met, along with a confession: \"I love you!\" Headlead wrecks the house and even drags a corpse chunk from some unknown species into the bedroom. Cresses grumbles at him in prickly formal speech, yet still bakes him cakes and cookies. Cresses has 14 days left.", "시작": "Start", "잠김": "Locked", "들물녘": "Tideside", "플레이어: 기노스": "Player: Ginos", "비밀번호를 아는 사람만 들어갈 수 있어요.": "Only those who know the password may enter.", "열기": "Open", "크레서스를 자기 손으로 보낸 뒤 무너진 헤드리드. 임시 게이트를 자처한 기노스는 그를 안식처 들물녘으로 데려와, 자신이 크레서스로 보이는 환각을 건다. 7일 뒤, 환각을 거둘지 정해야 한다.": "Headlead fell apart after sending Cresses off with his own hands. Ginos volunteers as his temporary Gate, brings him to the refuge of Tideside, and casts an illusion so that Ginos looks like Cresses. In 7 days, you must decide whether to lift the illusion.", "자살이 언급되는 엔딩이 있어요.": "One ending mentions suicide.", "건너뛰기": "Skip", "상점": "Shop", "사기": "Buy", "가방": "Bag", "지도": "Map", "방을 눌러 이동": "tap a room to move", "기록": "Log", "이야기 다시 보기": "Replay stories", "엔딩 도감": "Ending gallery", "타이틀로": "Back to title", "관리자 키우기. 무지개 배경에 하얀 옷을 입은 헤드리드 인형.": "Raising the Administrator. A Headlead plush in white clothes on a rainbow background.", "타이틀 메뉴": "Title menu", "비밀번호": "Password", "이야기": "Story", "이야기 일러스트": "Story illustration", "선택지": "Choices", "3D로 만든 방": "Room rendered in 3D", "도트로 그린 방": "Room drawn in pixel art", "헤드리드": "Headlead", "상태": "Status", "상태 수치 보기": "View exact stats"};document.documentElement.lang='en';document.title=T[document.title]||document.title;
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&T[t]!=null)n.nodeValue=n.nodeValue.replace(t,T[t])}
   document.querySelectorAll('[alt],[aria-label],[placeholder],[title]').forEach(e=>{for(const a of['alt','aria-label','placeholder','title']){const v=e.getAttribute(a);if(v&&T[v]!=null)e.setAttribute(a,T[v])}})})()}
 </script>
@@ -409,7 +429,7 @@ const ACT={
   draw:{t:'그림 그리는 것 지켜보기',cd:360,s:'정신력 +8 · 호감 +2'},
   med:{t:'약재방 약 챙겨주기',cd:180,s:'정신력 +18 · 먹을수록 효과가 준다'}
 };
-/* [player line, Hedreed line] pairs */
+/* [player line, Headlead line] pairs */
 const TALK={
   cres:{lo:[['또 뭡니까. 할 말 있으면 빨리 하세요.','자네는 오늘도 까칠하군. 그래도 사랑한다네.'],['신발 털고 들어오세요. 바닥 닦은 지 얼마 안 됐습니다.','알겠네, 알겠어. …그런데 자네 렌즈에 먼지가 앉았군. 닦아 주지.'],['침실의 그 시쳇조각, 아직 용서 못 했습니다.','그 친구 말인가? 저렇게 얌전한 친구가 어디 있다고! …움직이질 않으니 얌전할 수밖에.']],
     mid:[['파티는 어땠습니까.','오늘도 근사했네! 다음엔 자네도 끌고… 아니, 정중히 모셔 가겠네.'],['쿠키 남은 거 드실 겁니까?','자네 쿠키는 1200년 인생 최고의 발견일세. 당연히 먹지.'],['캐러멜 주스 4000병 사건, 기억은 하십니까.','기억하고말고. 그날의 나는 조금 들떠 있었네. 조금.'],['또 남의 일에 참견하셨다면서요.','참견이라니, 관심일세! 친우의 일은 곧 내 일이지.']],
@@ -511,7 +531,7 @@ function stepTo(f,t){if(f===t)return f;const prev={[t]:t},q=[t];while(q.length){
 const findA=a=>M().rooms.findIndex(x=>x.a.includes(a));
 function st(o){for(const k in o)S[k]=cl(S[k]+o[k])}
 function up(o){for(const k in o){let v=o[k];if(v>0&&(k==='love'||k==='mind'))v*=Math.max(.06,1-S[k]/(G()?140:120));S[k]=cl(S[k]+v)}}
-function say(line,nar,me){S.line=line||'';S.nar=nar||'';S.me=me||''}
+function say(line,nar,me){S.line=line||'';S.nar=nar||'';S.me=me||'';if(line)fpSpeak(line,'h')}
 const sayP=(p,nar)=>say(p[1],nar,p[0]);
 function gal(){try{const v=JSON.parse(localStorage.getItem(KE)||'[]');if(Array.isArray(v))mem=[...new Set([...mem,...v])]}catch(e){}return mem}
 function save(){try{localStorage.setItem(KS,JSON.stringify(S))}catch(e){}}
@@ -933,7 +953,7 @@ const LIT={
     night:{k:[.3,.5,.62],ki:.38,a:[.2,.38,.4],b:[.08,.18,.2],bg:'#0d3438',th:.62,bl:.75}}
 };
 
-/* ---- diorama rooms (scene-assembly / set-dressing: hero cluster at the back, clear floor for Hedreed, blurred foreground framing) ---- */
+/* ---- diorama rooms (scene-assembly / set-dressing: hero cluster at the back, clear floor for Headlead, blurred foreground framing) ---- */
 const hex3a=(s,a)=>{const c=hex3(s);return[c[0],c[1],c[2],a]};
 function shell(o){
   const ed=TC(o.edge||'#2a1c22');
@@ -1115,7 +1135,7 @@ function partPos(e,i,t){const[x0,y0,z0,x1,y1,z1]=e.box,w=x1-x0,h=y1-y0,d=z1-z0,u
   return[x,y,z,a,s]}
 function gl3Frame(now){
   const gl=E3.gl,cv=E3.cv,t=(now-E3.t0)/1000,dt=Math.min(.06,(now-(E3.lastF||now))/1000);E3.lastF=now;
-  const dpr=Math.min(window.devicePixelRatio||1,2)*E3.scale,W=Math.max(2,Math.round(cv.clientWidth*dpr)),Hh=Math.max(2,Math.round(cv.clientHeight*dpr));
+  const dpr=Math.min(window.devicePixelRatio||1,2)*(FP.quality==='low'?.55:FP.quality==='high'?1:E3.scale),W=Math.max(2,Math.round(cv.clientWidth*dpr)),Hh=Math.max(2,Math.round(cv.clientHeight*dpr));
   if(cv.width!==W||cv.height!==Hh||!E3.fb){cv.width=W;cv.height=Hh;gl3Fbos(W,Hh)}
   gl3Build();
   const H=E3.H,L=E3.lit,gy=E3.float?.12+Math.sin(t*1.3)*.08:0;
@@ -1123,8 +1143,8 @@ function gl3Frame(now){
   if(H.moving){const sp=Math.min(dist,1.7*dt);H.x+=dx/dist*sp;H.z+=dz/dist*sp;if(Math.abs(dx)>.02)H.flip=dx>0}
   else if(H.leave!==null){H.vis=false;H.leave=null}
   else if(H.vis&&!S.end&&!S.sleep&&now>(H.next||0)){H.next=now+6000+Math.random()*9000;if(Math.random()<.55)h3Spot()}
-  const CK=window.__cam||{ey:2.5,ez:-2,ty:.32,hf:.16},tk=Math.max(0,Math.min(1,(1.5-W/Hh)/.5)),eye=[.25*Math.sin(t*.12)+(H.vis?H.x*.12:0),5+CK.ey*tk+.05*Math.sin(t*.2),10.2+CK.ez*tk],tgt=[H.vis?H.x*.2:0,.9+CK.ty*tk,-.8];
-  const asp=W/Hh,vf=asp>=1.5?30*Math.PI/180:2*Math.atan(Math.tan(15*Math.PI/180)*1.5*(1-CK.hf*tk)/asp),P=M4.persp(vf,asp,.5,60),Vw=M4.look(eye,tgt,[0,1,0]),VP=M4.mul(P,Vw),camR=[Vw[0],Vw[4],Vw[8]],camU=[Vw[1],Vw[5],Vw[9]];
+  const CK=window.__cam||{ey:2.5,ez:-2,ty:.32,hf:.16},tk=Math.max(0,Math.min(1,(1.5-W/Hh)/.5)),fp=fpActive(),cam=fp?fpStep(dt,now):null,eye=cam?cam.eye:[.25*Math.sin(t*.12)+(H.vis?H.x*.12:0),5+CK.ey*tk+.05*Math.sin(t*.2),10.2+CK.ez*tk],tgt=cam?cam.target:[H.vis?H.x*.2:0,.9+CK.ty*tk,-.8];
+  const asp=W/Hh,vf=asp>=1.5?30*Math.PI/180:2*Math.atan(Math.tan(15*Math.PI/180)*1.5*(1-CK.hf*tk)/asp),P=M4.persp(fp?Math.PI/2.5:vf,asp,fp?.08:.5,60),Vw=M4.look(eye,tgt,[0,1,0]),VP=M4.mul(P,Vw),camR=[Vw[0],Vw[4],Vw[8]],camU=[Vw[1],Vw[5],Vw[9]];
   const bg=hex3(L.bg);gl.bindFramebuffer(gl.FRAMEBUFFER,E3.fb.s.f);gl.viewport(0,0,W,Hh);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
   const p=E3.P,u=p.u;gl.useProgram(p.p);gl.uniformMatrix4fv(u.uVP,false,new Float32Array(VP));gl.uniform3fv(u.uCam,eye);gl.uniform3f(u.uOff,0,0,0);gl.uniform1i(u.uT,0);
@@ -1133,7 +1153,7 @@ function gl3Frame(now){
   const pl=new Float32Array(24),pc=new Float32Array(18);E3.lights.slice(0,6).forEach((l,i)=>{let[x,y,z]=l;if(E3.disco){x+=Math.sin(t*.9+i*2)*1.6;z+=Math.cos(t*.7+i)*1.2}pl.set([x,y,z,l[3]],i*4);pc.set([l[4],l[5],l[6]],i*3)});
   gl.uniform4fv(u.uPL,pl);gl.uniform3fv(u.uPC,pc);
   for(const m of['o','c','e','ce'])for(const q of E3.groups)if(q.mode===m){gl3Mode(m);gl3Draw(q,t)}
-  /* Hedreed: billboard actor (hd-2d: pixel actor on 3D stage) */
+  /* Headlead: billboard actor (hd-2d: pixel actor on 3D stage) */
   let sp=0;if(H.vis){sp=H.moving?3:spr();if(!sp&&!H.moving)H.vis=false}
   if(sp===13&&!reduce)sp=Math.floor(t*3.3)%2?13:15;
   const rv=V3.nrm([camR[0],0,camR[2]]);
@@ -1159,10 +1179,10 @@ function gl3Frame(now){
   gl3Pass(E3.PB,[fb.s.t],fb.q1,x=>gl.uniform1f(x.uTh,L.th||.7));
   for(const k of[1,2]){gl3Pass(E3.PL,[fb.q1.t],fb.q2,x=>gl.uniform2f(x.uD,k/fb.q1.w,0));gl3Pass(E3.PL,[fb.q2.t],fb.q1,x=>gl.uniform2f(x.uD,0,k/fb.q1.h))}
   const gi=E3.mk==='ginos';
-  gl3Pass(E3.PF,[fb.s.t,fb.h1.t,fb.q1.t],null,x=>{gl.uniform1i(x.uS,0);gl.uniform1i(x.uB,1);gl.uniform1i(x.uG,2);gl.uniform2f(x.uFocus,Math.max(.15,Math.min(.85,fy)),.14);
-    gl.uniform1f(x.uBloom,L.bl||.6);gl.uniform3fv(x.uLift,gi?[0,.03,.05]:[.035,0,.04]);gl.uniform3fv(x.uGain,gi?[.97,1.03,1.04]:[1.07,1,.93]);gl.uniform1f(x.uVig,.38)});
+  gl3Pass(E3.PF,[fb.s.t,fb.h1.t,fb.q1.t],null,x=>{gl.uniform1i(x.uS,0);gl.uniform1i(x.uB,1);gl.uniform1i(x.uG,2);gl.uniform2f(x.uFocus,Math.max(.15,Math.min(.85,fy)),fp?1.0:.14);
+    gl.uniform1f(x.uBloom,L.bl||.6);gl.uniform3fv(x.uLift,gi?[0,.03,.05]:[.035,0,.04]);gl.uniform3fv(x.uGain,gi?[.97,1.03,1.04]:[1.07,1,.93]);gl.uniform1f(x.uVig,fp?.20:.38)});
   /* adaptive resolution */
-  E3.ft=E3.ft*.9+dt*1000*.1;if(E3.ft>50&&E3.scale>.5){E3.scale*=.8;E3.ft=30}
+  E3.ft=E3.ft*.9+dt*1000*.1;if(FP.quality==='auto'&&E3.ft>50&&E3.scale>.5){E3.scale*=.8;E3.ft=30}fpAfter()
 }
 function h3Spot(){const H=E3.H,k=room(S.p).k;let x=-2.6+Math.random()*5.2,z=-1.1+Math.random()*2.3;
   if(S.sleep&&(k==='bed'||k==='cocoon')){x=k==='bed'?-1.45:-1.4;z=k==='bed'?-.1:-.8}
@@ -1288,7 +1308,7 @@ function storyCheck(){
   return false}
 function playScene(L,onEnd,replay){ST={L,i:-1,onEnd,replay,full:'',n:0,tm:null};if(!replay)S.modal='story';openStory();stNext()}
 function openStory(){const o=$('story');o.hidden=false;document.body.style.overflow='hidden';$('chw').hidden=true;$('mbox').classList.remove('res');if(E3.ok&&S&&!$('game').hidden)$('sv').prepend($('gl'));$('cg').hidden=true;$('cgbg').style.backgroundImage='';$('sv').classList.remove('hascg');$('ttl').hidden=true;o.classList.remove('ttlon','shake')}
-function closeStory(){const o=$('story');o.hidden=true;document.body.style.overflow='';if($('gl').parentNode===$('sv'))$('bg').before($('gl'));const s=ST;ST=null;if(s&&!s.replay&&S)S.modal=null;
+function closeStory(){window.speechSynthesis?.cancel();const o=$('story');o.hidden=true;document.body.style.overflow='';if($('gl').parentNode===$('sv'))$('bg').before($('gl'));const s=ST;ST=null;if(s&&!s.replay&&S)S.modal=null;
   if(S){save();render()}if(s&&s.onEnd)s.onEnd()}
 function stCG(k,md){const im=$('cg'),sv=$('sv');im.classList.toggle('old',md==='old');if(!k){im.hidden=true;sv.classList.remove('hascg');$('cgbg').style.backgroundImage='';return}
   const src=CG[k];im.src=src;im.hidden=false;sv.classList.add('hascg');$('cgbg').style.backgroundImage='url("'+src+'")';im.classList.remove('cgin');void im.offsetWidth;im.classList.add('cgin')}
@@ -1309,7 +1329,7 @@ function stNext(){
   if(nm){nb.hidden=false;nb.textContent=nm[0];nb.style.color=nm[1]}else nb.hidden=true;
   if(who==='h'){const n=face||1,src=SPR[n];fc.hidden=false;fc.style.backgroundImage='url("'+src+'")';faceFit(fc,n);if(S&&!ST.replay)S.react={sp:face||1,until:S.t+60}}else fc.hidden=true;
   $('mbox').classList.toggle('narr',!nm);
-  ST.full=txt;ST.n=0;$('more').hidden=true;const el=$('mtxt');
+  fpSpeak(txt,who);ST.full=txt;ST.n=0;$('more').hidden=true;const el=$('mtxt');
   if(reduce){el.textContent=txt;$('more').hidden=false;return}
   el.textContent='';ST.tm=setInterval(()=>{ST.n+=1;el.textContent=ST.full.slice(0,ST.n);if(ST.n>=ST.full.length){clearInterval(ST.tm);ST.tm=null;$('more').hidden=false}},32);
 }
@@ -1552,7 +1572,7 @@ function hudR(){
   setH($('sth'),`<div class="bdg">${b}<span class="more">수치 보기 ›</span></div><div class="bars">`+HUDL().map(([k,n,c])=>{const v=Math.round(S[k]||0),w=k==='dep'?v>=70:v<25;return`<div class="sb${w?' warn':''}" style="--c:${c}"><span>${n}</span><i><b style="width:${v}%"></b></i></div>`}).join('')+'</div>')}
 const HUDL=()=>[['hp','체력','#f6cf57'],['mind','정신력','#8fc9bf'],['love','호감','#f39bc6'],...(G()?[['dep','의존도','#b98cf0']]:[])];
 function render(){
-  if(!S)return;
+  if(!S)return;fpUI();
   document.documentElement.dataset.map=S.map;
   const h=hour(),hh=String(Math.floor(h)).padStart(2,'0'),mm=String(Math.floor(S.t%60)).padStart(2,'0');
   $('sub').textContent=`${M().n} · 플레이어: ${M().me}`;
@@ -1599,7 +1619,7 @@ function render(){
   const gl=gal();$('galn').textContent=`${gl.length}/${Object.keys(ENDS).length}`;
   setH($('galist'),Object.entries(ENDS).map(([k,E])=>`<li class="${gl.includes(k)?'got':''}"><b>${E.m==='cres'?'크레서스의 집'+(E.n?' END '+E.n:''):'들물녘'} · ${gl.includes(k)?E.t:'???'}</b>${E.h}</li>`).join(''));
 }
-/* poke Hedreed: his line in the RPG message window + pose change */
+/* poke Headlead: his line in the RPG message window + pose change */
 const POKE={cres:{hi:[['오늘따라 다정하군, 크레서스. 사랑한다네!',6],['자네 렌즈에 내가 비치는군. 근사하지 않나?',14],['쓰다듬는 건가? 하하, 계속하게!',5]],
   mid:[['음? 왜 그러나, 크레서스.',1],['목도리는 건드리지 말게. 매듭이 생명일세.',8],['하트를 찌르지 말게. 간지럽네!',14],['파티 갈 텐가? …아니라고? 유감이군.',2],['사랑한다네!',6],['쿠키 냄새가 나는군. 자네한테서.',5]],
   lo:[['무슨 용건인가.',2],['…자네가 웬일인가.',1],['찌르지 말게. 아프진 않지만.',8]],
@@ -1751,6 +1771,39 @@ document.addEventListener('keydown',e=>{if(!S||$('game').hidden||e.target.closes
 setInterval(()=>{if(!S||S.end||S.modal||ST||SHOP||WIN||!S.spd||document.hidden||$('game').hidden)return;step(4*[0,1,2,4][S.spd]);checkC();if(S.end)return;if(dayCard())return;if(storyCheck())return;if(evCheck(4*[0,1,2,4][S.spd]))return;render();if(wantDance){wantDance=false;dance()}if(++tick%10===0)save()},500);
 for(let i=1;i<=16;i++){if(i===4)continue;const im=new Image();im.src=SPR[i]}
 
+
+/* Immersive first-person camera, using the original WebGL rooms. */
+const FP={on:true,wide:false,x:0,z:2.08,yaw:0,pitch:-.035,room:'',keys:new Set(),drag:null,quality:'auto',voice:false,lastNote:0,spoken:''};
+try{FP.on=localStorage.getItem('headlead-view')!=='diorama';FP.quality=localStorage.getItem('headlead-quality')||'auto';FP.voice=localStorage.getItem('headlead-voice')==='1'}catch(e){}
+if(!['auto','high','low'].includes(FP.quality))FP.quality='auto';
+const FEN=window.HLANG==='en',ftext=(ko,en)=>FEN?en:ko,fc=(v,a,b)=>Math.max(a,Math.min(b,v));
+function fpActive(){return FP.on&&E3.ok&&S&&!S.end&&!ST&&!$('game').hidden}
+function fpInput(){return fpActive()&&!S.modal&&!WIN&&!SHOP}
+function fpPref(k,v){try{localStorage.setItem('headlead-'+k,v)}catch(e){}}
+function fpReset(){FP.x=0;FP.z=2.08;FP.yaw=0;FP.pitch=-.035;FP.keys.clear();$('fpInspectNote').hidden=true}
+function fpUI(){const a=!!fpActive();document.documentElement.classList.toggle('fp-active',a);$('fpHud').hidden=!a;$('fpToggle').disabled=!E3.ok;if(!E3.ok)$('fpsmeter').textContent=ftext('2D 모드','2D mode');$('fpWide').textContent=FP.wide?ftext('기본 화면','Normal view'):ftext('화면 확대','Expand view');$('fpWide').setAttribute('aria-pressed',String(FP.wide));document.documentElement.classList.toggle('fp-wide',FP.wide&&!!S&&!$('game').hidden);$('fpToggle').textContent=a?ftext('1인칭 · ON','First person · ON'):ftext('1인칭 보기','First person');$('fpToggle').setAttribute('aria-pressed',String(a));$('fpHelp').textContent=a?ftext('WASD 이동 · 화면 드래그 시점 · 방향표로 방 이동','WASD walk · drag to look · arrows change rooms'):ftext('기존 디오라마 보기','Original diorama view');$('fpQuality').textContent=ftext('화질: ','Quality: ')+({auto:ftext('자동','Auto'),high:ftext('높음','High'),low:ftext('낮음','Low')}[FP.quality]);$('fpVoice').textContent=FP.voice?ftext('음성 ON','Voice ON'):ftext('음성 OFF','Voice OFF');$('fpVoice').setAttribute('aria-pressed',String(FP.voice));$('fpVoice').disabled=!('speechSynthesis' in window);$('fpInspect').textContent=ftext('관찰','Inspect');$('fpInteract').textContent=ftext('대화 [E]','Talk [E]')}
+function fpStep(dt,now){const key=S.map+':'+S.p;if(FP.room!==key){FP.room=key;fpReset()}if(!fpInput())FP.keys.clear();let f=Number(FP.keys.has('w'))-Number(FP.keys.has('s')),r=Number(FP.keys.has('d'))-Number(FP.keys.has('a'));const l=Math.hypot(f,r)||1;
+// The original rooms are open-front dioramas. Stay on the front walkable strip, away from furnishings.
+if(f||r){const v=dt*1.8/l;let nx=fc(FP.x+(Math.sin(FP.yaw)*f+Math.cos(FP.yaw)*r)*v,-2.65,2.65),nz=fc(FP.z+(-Math.cos(FP.yaw)*f+Math.sin(FP.yaw)*r)*v,.85,2.18);const h=E3.H;if(!h.vis||Math.hypot(nx-h.x,nz-h.z)>.68||Math.hypot(nx-h.x,nz-h.z)>Math.hypot(FP.x-h.x,FP.z-h.z)){FP.x=nx;FP.z=nz}}
+const bob=reduce||!(f||r)?0:Math.sin(now*.012)*.025;return {eye:[FP.x,1.63+bob,FP.z],target:[FP.x+Math.sin(FP.yaw)*Math.cos(FP.pitch),1.63+bob+Math.sin(FP.pitch),FP.z-Math.cos(FP.yaw)*Math.cos(FP.pitch)]}}
+function fpAim(){const cv=$('gl'),h=E3.hb,near=here()&&h&&cv.clientWidth/2>=h.l&&cv.clientWidth/2<=h.r&&cv.clientHeight/2>=h.t&&cv.clientHeight/2<=h.b;return !!near}
+function fpAfter(){if(!fpActive())return;document.documentElement.style.setProperty('--fp-mood',S.mind<25?'#4f102d8c':S.mind<45?'#21183d77':'#140b2044');const a=fpAim();$('fpReticle').classList.toggle('near',a);$('fpHint').hidden=!a;$('fpHint').textContent=ftext('E · 헤드리드와 대화','E · Talk to Headlead');$('fpInteract').disabled=!here()||!fpInput();$('fpsmeter').textContent=Math.round(1000/Math.max(1,E3.ft))+' FPS'}
+function fpTalk(){if(!fpInput()||!here())return;if(S.sleep){poke();return}act('talk')}
+function fpInspect(){if(!fpInput())return;const m=room(S.p),note=$('fpInspectNote');note.textContent=m.n+'\n'+(m.d||ftext('주위를 천천히 살펴보았다.','You look around slowly.'));note.hidden=false;clearTimeout(FP.lastNote);FP.lastNote=setTimeout(()=>note.hidden=true,4500)}
+function fpSpeak(txt,who){if(!FP.voice||!('speechSynthesis' in window)||!txt||!['h','c','g'].includes(who))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=FEN?'en-US':'ko-KR';u.rate=who==='h'?.94:1;u.pitch=who==='h'?.82:who==='g'?.96:1.02;u.volume=.8;const voices=speechSynthesis.getVoices(),v=voices.find(x=>x.lang.toLowerCase().startsWith(FEN?'en':'ko'));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+$('fpToggle').onclick=()=>{if(!E3.ok)return;FP.on=!FP.on;fpPref('view',FP.on?'first':'diorama');fpReset();fpUI()};
+$('fpWide').onclick=()=>{FP.wide=!FP.wide;fpUI()};
+$('fpQuality').onclick=()=>{FP.quality={auto:'high',high:'low',low:'auto'}[FP.quality];fpPref('quality',FP.quality);E3.scale=FP.quality==='low'?.55:1;E3.ft=16;fpUI()};
+$('fpVoice').onclick=()=>{FP.voice=!FP.voice;fpPref('voice',FP.voice?'1':'0');if(!FP.voice)window.speechSynthesis?.cancel();else fpSpeak(ftext('사랑한다네!','I love you!'),'h');fpUI()};
+$('fpInteract').onclick=fpTalk;$('fpInspect').onclick=fpInspect;
+for(const b of $('fpHud').querySelectorAll('[data-walk]')){b.addEventListener('pointerdown',e=>{if(!fpInput())return;e.preventDefault();b.setPointerCapture(e.pointerId);FP.keys.add(b.dataset.walk)});for(const k of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,()=>FP.keys.delete(b.dataset.walk))}
+const fpCanvas=$('gl');fpCanvas.addEventListener('pointerdown',e=>{if(!fpInput()||e.button!==0)return;FP.drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};fpCanvas.setPointerCapture(e.pointerId)});
+fpCanvas.addEventListener('pointermove',e=>{if(!FP.drag||FP.drag.id!==e.pointerId||!fpInput())return;const dx=e.clientX-FP.drag.x,dy=e.clientY-FP.drag.y;FP.drag.x=e.clientX;FP.drag.y=e.clientY;if(Math.abs(dx)+Math.abs(dy)>1)FP.drag.moved=true;FP.yaw=fc(FP.yaw+dx*.004,-1.05,1.05);FP.pitch=fc(FP.pitch-dy*.004,-.65,.55)});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])fpCanvas.addEventListener(ev,e=>{if(FP.drag?.id===e.pointerId){FP.wasDrag=FP.drag.moved;FP.drag=null;setTimeout(()=>FP.wasDrag=false,150)}});
+fpCanvas.addEventListener('click',e=>{if(fpActive()&&FP.wasDrag){e.stopImmediatePropagation();e.preventDefault()}},true);
+document.addEventListener('keydown',e=>{if(!fpInput()||e.target.closest('input,textarea,select'))return;const k=e.key.toLowerCase();if('wasd'.includes(k)&&k.length===1){FP.keys.add(k);e.preventDefault();e.stopImmediatePropagation()}else if(k==='e'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fpTalk()}else if(k==='f'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fpInspect()}},true);
+document.addEventListener('keyup',e=>FP.keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>FP.keys.clear());document.addEventListener('visibilitychange',()=>{FP.keys.clear();if(document.hidden)window.speechSynthesis?.cancel()});
+
 if(gl3Init($('gl'))){for(let i=1;i<=16;i++){if(i===4)continue;const im=new Image();im.onload=()=>{if(!E3.ok)return;const c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,0,0,512,512);const T=gl3Up(c,true,false),gl=E3.gl;gl.bindTexture(gl.TEXTURE_2D,T.t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);E3.spr[i]=T};im.src=SPR[i]}
   $('bg').hidden=true;$('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();E3.ok=false;$('gl').hidden=true;$('bg').hidden=false;if(S)render()});requestAnimationFrame(gl3Loop)}
 else $('gl').hidden=true;
@@ -1785,16 +1838,16 @@ const MAPS={
   cres:{n:"Cresses's House",me:"Cresses",rows:3,entry:4,door:1,rooms:[
     {n:"Rooftop",k:'roof',pos:[1,0],a:['roof'],d:"At night, the stars pour down."},
     {n:"Entrance",k:'hall',pos:[0,1],a:['coat'],d:"The entrance hall. Missions always leave through this door, and when he comes back, the shouting starts right here."},
-    {n:"Study",k:'study',pos:[1,1],a:['read'],d:"A study crammed with books. Hedreed sometimes reads books about parties here. Cresses draws maps here to earn money."},
-    {n:"Bathroom",k:'bath',pos:[2,1],a:['bath'],d:"A sparkling bathroom. It was rebuilt after Hedreed broke it."},
+    {n:"Study",k:'study',pos:[1,1],a:['read'],d:"A study crammed with books. Headlead sometimes reads books about parties here. Cresses draws maps here to earn money."},
+    {n:"Bathroom",k:'bath',pos:[2,1],a:['bath'],d:"A sparkling bathroom. It was rebuilt after Headlead broke it."},
     {n:"Living Room",k:'living',pos:[0,2],a:['rest'],d:"An orange-lit living room."},
-    {n:"Kitchen",k:'kitchen',pos:[1,2],a:['pancake','cookie','cake','juice'],d:"A kitchen with an oven that's always warm. …Hedreed, I keep telling you to clean up after you eat!!"},
+    {n:"Kitchen",k:'kitchen',pos:[1,2],a:['pancake','cookie','cake','juice'],d:"A kitchen with an oven that's always warm. …Headlead, I keep telling you to clean up after you eat!!"},
     {n:"Bedroom",k:'bed',pos:[2,2],a:['sleep','tidy'],d:"Under the yellow decorations, a corpse chunk from some unknown species takes up a pointless amount of space."}]},
   ginos:{n:"Tideside",me:"Ginos",rows:2,entry:3,door:3,rooms:[
     {n:"Cloud Hill",k:'clouds',pos:[0,0],a:['butterfly'],d:"Clouds pile up in a mint sky. Grass butterflies drift about."},
     {n:"Threadgrass Nest",k:'cocoon',pos:[1,0],a:['sleep','draw'],d:"A cocoon woven from threadgrass hangs here. It's Tideside's bed."},
     {n:"Starlit Field",k:'meadow',pos:[2,0],a:['lap'],d:"A dark meadow where firefly-like lights float."},
-    {n:"Gate Hill",k:'gate',pos:[0,1],a:['rest'],d:"A hill under low-hanging clouds. Hedreed leaves for missions from here."},
+    {n:"Gate Hill",k:'gate',pos:[0,1],a:['rest'],d:"A hill under low-hanging clouds. Headlead leaves for missions from here."},
     {n:"Deep Pool",k:'pool',pos:[1,1],a:['float'],d:"A deep blue pool in the middle of the grass. Bodies float right up."},
     {n:"Waterside Table",k:'table2',pos:[2,1],a:['feed','pancake','juice','med'],d:"A wide flat stone by the water. Bubble lanterns hang above it."}]}
 };
@@ -1824,7 +1877,7 @@ const ACT={
   draw:{t:"Watch him draw",cd:360,s:"Mind +8 · Affection +2"},
   med:{t:"Give herbalist's medicine",cd:180,s:"Mind +18 · weaker each dose"}
 };
-/* [player line, Hedreed line] pairs */
+/* [player line, Headlead line] pairs */
 const TALK={
   cres:{lo:[["What now. If you have something to say, say it quickly.","You're prickly again today, my friend. I love you all the same."],["Wipe your shoes before you come in. I only just mopped the floor.","Yes, yes, I hear you. …But there's dust on your lens, old friend. Let me wipe it."],["That corpse chunk in the bedroom. I still haven't forgiven you.","You mean our friend in there? Where would you find a better-behaved companion! …He can't move, so he has little choice."]],
     mid:[["How was the party.","Splendid as always! Next time I'll drag you along… no, I'll escort you most politely."],["Are you going to eat the leftover cookies?","Your cookies are the greatest discovery of my 1,200 years. Of course I'll eat them."],["The incident with the 4,000 bottles of caramel juice. Do you even remember it?","Remember it? Of course. I was a little excited that day. A little."],["I hear you stuck your nose into someone else's business again.","Nosy? I call it caring! A friend's business is my business."]],
@@ -1868,26 +1921,26 @@ const SHARP={cres:[["What kind of Administrator leaves a house in this state? An
 const TORM=[["You twisted the illusion. Cresses's face turned its back on him and slowly drifted away.","Stop… please stop. I'm begging you."],["In Cresses's voice, inside the illusion, you asked him why he did it.","…What are you doing right now?"],["You lifted the illusion for an instant, then laid it back over him. So he'd see the empty space.","Ha… haha. Yes. I suppose this is what I deserve."]];
 const SENS={cres:[["…Are you all right?","…Don't talk to me. …No, don't leave either. Stay there."],["Eat. If you don't want it, don't.","Thank you. …I said I didn't need it, didn't I. …Leave it. I'll eat it."],["Rest early today.","Why are you being so kind? Right now that grates on me even more. …I'm sorry."]],
   ginos:[["…You okay?","…Don't talk to me. …No, don't leave either."],["Eat. Even if you have to force it.","Thank you. …I said I didn't need it, didn't I. …Leave it."],["Get some rest.","The kinder you are… no. Never mind."]]};
-const MFL=["Blood Party Paradise!","He smells of blood.","Hedreed is quiet.","He mentioned, as if it were nothing, that he'd promptly disposed of everyone he'd been laughing with at the party."];
+const MFL=["Blood Party Paradise!","He smells of blood.","Headlead is quiet.","He mentioned, as if it were nothing, that he'd promptly disposed of everyone he'd been laughing with at the party."];
 const ENDS={
   daily:{m:'cres',n:1,t:"Ordinary Days",sp:6,at:'living',h:"If things never tipped either way.",line:"I'm off, Cresses! Pancakes for dinner, if you please!",d:"Ordinary days of missions, of parties, of sometimes being dragged along against your will. As his Gate, you still fret over him and reach for the antacids. You keep the one word you'll never say hidden away, feeling your time grow shorter.",
-    L:[['',"Hedreed heads out on a mission again today."],['h',"I'm off, Cresses! Pancakes for dinner, if you please!",6],['c',"We had pancakes yesterday too. …Be careful out there."],
+    L:[['',"Headlead heads out on a mission again today."],['h',"I'm off, Cresses! Pancakes for dinner, if you please!",6],['c',"We had pancakes yesterday too. …Be careful out there."],
       ['',"When he gets back, he goes to parties, and some days he drags you along."],['h',"You're coming too! Our friend in the bedroom will mind the house!",13],['c',"I said no. …At least give me time to change."],
       ['cg','party'],['',"They were ordinary days."],['',"As his Gate, you'll go on fretting over him and reaching for the antacids."],['',"But the one word you'll never say stays hidden, deep in your chest."],['',"As you feel your time growing shorter, little by little."],['cg',''],
       ['title','END 1',"Ordinary Days"]]},
   uneasy:{m:'cres',n:2,t:"Uneasy Days",sp:12,at:'living',h:"If both affection and mind are low.",line:"Don't worry. I'm always fine.",d:"He still smiles and says he's heading out. But he no longer goes up to the roof or asks to look at the stars. Each time you pass his room, you listen for movement inside.",
-    L:[['',"Back from his mission, Hedreed stood in front of the entrance for a long while."],['h',"…Ah, Cresses. I'm back.",12],['c',"You're late. Have you eaten."],['h',"I have. Probably.",2],
+    L:[['',"Back from his mission, Headlead stood in front of the entrance for a long while."],['h',"…Ah, Cresses. I'm back.",12],['c',"You're late. Have you eaten."],['h',"I have. Probably.",2],
       ['',"He was smiling. You can no longer tell how much of that smile is real."],['',"He still says he loves everyone. His voice has just grown a little thinner than before."],
       ['h',"Don't worry. I'm always fine.",1],['c',"…That's the third time today you've said that."],
       ['',"Even at night, he doesn't go up to the roof. He doesn't ask to look at the stars anymore."],['',"Each time you pass his room, you listen for movement inside."],
       ['',"Tomorrow, too, he'll smile and say he's heading out. Hoping that goodbye won't be the last, you turn off the light."],
       ['title','END 2',"Uneasy Days"]]},
-  free:{m:'cres',n:3,t:"The Blue Rose",sp:6,hid:1,at:'roof',h:"If you fill both love and heart to the brim.",line:"…I've talked too long. Anyway, I love you!",d:"On the night you first said you loved him, Hedreed broke the Atlas and freed himself from its control. He knew your time was short, and that the Executioner might come for him. Even so, he said he would wait for you, however long it took. A blue rose. Something that cannot exist, and so is called a miracle.",
-    L:[['cg','roof'],['',"That night, too, you were on the roof. As always, Hedreed was looking at the stars through your head."],['h',"There are so many stars tonight. They look even finer through your head.",5],
-      ['c',"…Hedreed."],['h',"Hm? What is it?",1],['c',"I love you, Hedreed."],
+  free:{m:'cres',n:3,t:"The Blue Rose",sp:6,hid:1,at:'roof',h:"If you fill both love and heart to the brim.",line:"…I've talked too long. Anyway, I love you!",d:"On the night you first said you loved him, Headlead broke the Atlas and freed himself from its control. He knew your time was short, and that the Executioner might come for him. Even so, he said he would wait for you, however long it took. A blue rose. Something that cannot exist, and so is called a miracle.",
+    L:[['cg','roof'],['',"That night, too, you were on the roof. As always, Headlead was looking at the stars through your head."],['h',"There are so many stars tonight. They look even finer through your head.",5],
+      ['c',"…Headlead."],['h',"Hm? What is it?",1],['c',"I love you, Headlead."],
       ['',"It was something you had never once said aloud."],['',"An Administrator who loves dies. So for a thousand years, he survived by loving everyone."],
       ['h','……',12],['h',"…So you finally say it now. Then I can't pretend to love everyone anymore.",2],
-      ['cg',''],['fx','flash'],['',"Hedreed broke the Atlas."],['',"The threads of control snapping sounded like stars shattering."],
+      ['cg',''],['fx','flash'],['',"Headlead broke the Atlas."],['',"The threads of control snapping sounded like stars shattering."],
       ['cg','roof'],['h',"Phew. …There. I'm no longer an Administrator.",14],
       ['h',"Cresses. You don't have much time left, do you. You'll die soon too.",12],
       ['h',"Then you'll scatter into the gaps between the stars. You'll borrow the bodies of the beings in the gaps and be born again,",12],
@@ -1898,9 +1951,9 @@ const ENDS={
       ['c','……'],['c',"…Yes. I love you too."],
       ['',"A blue rose. Something that cannot exist, and so is called a miracle."],
       ['title','END 3',"The Blue Rose"]]},
-  normal:{m:'cres',n:4,t:"When Time Runs Out",sp:12,at:'living',h:"If affection is high, but the miracle stays out of reach.",line:"Cresses. …Is there nothing you want to say?",d:"Cresses's time ran out. When he asked if there was anything you wanted to say, you told him you'd already said it all, every day. Hedreed sent you off, as an Administrator must. A few days later, he found the last map you drew in the study. On the back was your answer to the confession from the day you met. That you had felt the same. The story continues in Tideside.",
+  normal:{m:'cres',n:4,t:"When Time Runs Out",sp:12,at:'living',h:"If affection is high, but the miracle stays out of reach.",line:"Cresses. …Is there nothing you want to say?",d:"Cresses's time ran out. When he asked if there was anything you wanted to say, you told him you'd already said it all, every day. Headlead sent you off, as an Administrator must. A few days later, he found the last map you drew in the study. On the back was your answer to the confession from the day you met. That you had felt the same. The story continues in Tideside.",
     L:[['',"Your time has run out."],['h',"Cresses. …Is there nothing you want to say?",12],['c',"I've said it all already. Every day."],['h',"…That you have. You were always full of nagging.",2],
-      ['',"A brief silence passed."],['h',"Farewell, Cresses.",12],['',"Hedreed sent you off, as an Administrator must."],
+      ['',"A brief silence passed."],['h',"Farewell, Cresses.",12],['',"Headlead sent you off, as an Administrator must."],
       ['',"A few days later. While putting the house in order, he found a map on the desk in the study."],
       ['',"It was the last map you drew. The way from this house to the roof, drawn in pointlessly careful detail."],
       ['cg','tea','old'],['',"A few short words were written on the back."],
@@ -1926,7 +1979,7 @@ function stepTo(f,t){if(f===t)return f;const prev={[t]:t},q=[t];while(q.length){
 const findA=a=>M().rooms.findIndex(x=>x.a.includes(a));
 function st(o){for(const k in o)S[k]=cl(S[k]+o[k])}
 function up(o){for(const k in o){let v=o[k];if(v>0&&(k==='love'||k==='mind'))v*=Math.max(.06,1-S[k]/(G()?140:120));S[k]=cl(S[k]+v)}}
-function say(line,nar,me){S.line=line||'';S.nar=nar||'';S.me=me||''}
+function say(line,nar,me){S.line=line||'';S.nar=nar||'';S.me=me||'';if(line)fpSpeak(line,'h')}
 const sayP=(p,nar)=>say(p[1],nar,p[0]);
 function gal(){try{const v=JSON.parse(localStorage.getItem(KE)||'[]');if(Array.isArray(v))mem=[...new Set([...mem,...v])]}catch(e){}return mem}
 function save(){try{localStorage.setItem(KS,JSON.stringify(S))}catch(e){}}
@@ -1936,8 +1989,8 @@ function wakeT(){const d0=Math.floor(S.t/1440)*1440,h=hour();return h>=20?d0+144
 function newGame(m){
   const g=m==='ginos',e=MAPS[m].entry;
   S={map:m,gold:50,inv:{},dolls:[],seenD:{},lifeEnd:14*1440+480,backT:null,portT:1440,t:480,hp:72,mind:g?42:65,love:g?35:30,dep:g?30:0,jc:0,jt:0,p:e,h:e,sleep:0,wakeAt:0,nextMove:560,arrive:470,mEnd:0,nextM:840,missions:0,vomit:0,cd:{},party:0,cake:0,dish:'',dishT:0,react:{sp:g?16:6,until:560},selfFed:0,spd:1,askAt:7*1440+480,end:null,modal:null,line:'',nar:'',me:''};
-  if(g)say("…Cresses. So you were there, my friend.","On the day Cresses's lifespan ran out, Hedreed dealt with him by his own hand, as an Administrator must. For the universe and for everyone, and for Cresses. Only afterward did he learn that Cresses had felt the same about his confession from the day they met. As he was falling apart, you, Ginos, volunteered as his temporary Gate and brought him to Tideside, a place of rest. Reluctantly, he accepted your illusion. Now, in his eyes, you are Cresses. In 7 days, you must decide whether to lift the illusion.");
-  else say("Cresses! I love you today, too!","The day Hedreed first saw you, he confessed his love and made you his Gate on the spot. You still haven't answered. Since then he's wrecked the house at every turn, and even brought a corpse chunk from some unknown species into the bedroom. It's pointlessly big. You, Cresses, grumble the whole time, yet today you preheat the oven again with the money you earn drawing maps. He leaves on missions without warning, and comes back worn out every time.","…Don't shout in the entrance. Come in.");
+  if(g)say("…Cresses. So you were there, my friend.","On the day Cresses's lifespan ran out, Headlead dealt with him by his own hand, as an Administrator must. For the universe and for everyone, and for Cresses. Only afterward did he learn that Cresses had felt the same about his confession from the day they met. As he was falling apart, you, Ginos, volunteered as his temporary Gate and brought him to Tideside, a place of rest. Reluctantly, he accepted your illusion. Now, in his eyes, you are Cresses. In 7 days, you must decide whether to lift the illusion.");
+  else say("Cresses! I love you today, too!","The day Headlead first saw you, he confessed his love and made you his Gate on the spot. You still haven't answered. Since then he's wrecked the house at every turn, and even brought a corpse chunk from some unknown species into the bedroom. It's pointlessly big. You, Cresses, grumble the whole time, yet today you preheat the oven again with the money you earn drawing maps. He leaves on missions without warning, and comes back worn out every time.","…Don't shout in the entrance. Come in.");
   S.run=Date.now().toString(36);showGame();save();daySnap(1);storyCheck();
 }
 
@@ -1952,14 +2005,14 @@ function want(){
   let q=R()*tot;for(let i=0;i<w.length;i++){q-=w[i];if(q<=0)return i}return S.h;
 }
 function go(){
-  const hn=here();logE("Hedreed left on a mission");if(!hn)toast("Hedreed left on a mission");S.missions++;S.h=-1;S.sleep=0;S.mEnd=S.t+rnd(5,10)*60;S.react=null;
-  if(hn)sayP(pair('go'),"He retied his scarf and walked out the front door. A mission.");else say('',"The front door closes somewhere in the distance. Hedreed has left on a mission.");
+  const hn=here();logE("Headlead left on a mission");if(!hn)toast("Headlead left on a mission");S.missions++;S.h=-1;S.sleep=0;S.mEnd=S.t+rnd(5,10)*60;S.react=null;
+  if(hn)sayP(pair('go'),"He retied his scarf and walked out the front door. A mission.");else say('',"The front door closes somewhere in the distance. Headlead has left on a mission.");
 }
 function back(){
   S.h=M().door??M().entry;S.arrive=S.t;S.backT=S.t;S.nextMove=S.t+120;S.nextM=S.t+rnd(14,26)*60;
   const dh=rnd(26,40),dm=rnd(20,32)+(G()?4:0);st({hp:-dh,mind:-dm});if(S.hp<5)S.hp=5;
   S.react={sp:S.mind<25?16:12,until:S.t+150};
-  const tail=`Hedreed came back from his mission. ${pick(MFL)} Stamina −${dh}, Mind −${dm}.`;
+  const tail=`Headlead came back from his mission. ${pick(MFL)} Stamina −${dh}, Mind −${dm}.`;
   if(here())sayP(pair('back'),"The front door opened."+tail);else say('',"Someone stirs near the entrance."+tail);
   logE(`Back from a mission · Stamina −${dh} Mind −${dm}`);if(!G()&&(dm>=27||R()<.3))S.edgyAt=S.t+20;toast(`He's back from his mission · Stamina −${dh} · Mind −${dm}`);
 }
@@ -1968,20 +2021,20 @@ function step(dt){
   if(S.h>=0){if(S.sleep){st({hp:5*hrs});const dz=(S.dolls||[]).length,cap=90+2*dz;if(S.mind<cap)S.mind=Math.min(cap,S.mind+(2.5+.6*dz)*hrs)}else st({hp:-1.3*hrs,mind:-(G()?1.2:1)*hrs})}
   st({love:-(G()?.25:.3)*hrs});if(G()&&S.h>=0)st({dep:.15*hrs});if(S.hp<5)S.hp=5;
   if(S.h<0){if(S.t>=S.mEnd)back()}
-  else if(S.sleep){if(S.t>=S.wakeAt){S.sleep=0;S.nextMove=S.t+30;if(here())sayP(pair('wake'),"Hedreed woke up.")}}
+  else if(S.sleep){if(S.t>=S.wakeAt){S.sleep=0;S.nextMove=S.t+30;if(here())sayP(pair('wake'),"Headlead woke up.")}}
   else{
     const rm=room(S.h);
-    if(rm.a.includes('sleep')&&(h>=23||h<6)){S.sleep=1;S.wakeAt=wakeT();if(here())say('',"Hedreed fell asleep. He looks very tired.")}
-    else if(rm.a.includes('sleep')&&S.hp<20){S.sleep=1;S.wakeAt=S.t+240;if(here())say('',"Worn out, Hedreed collapsed into sleep.")}
-    else if(rm.a.includes('juice')&&S.hp<45&&S.t>=S.selfFed){st({hp:18});S.selfFed=S.t+300;if(here())say('',G()?"Hedreed found himself something to eat. He won't starve.":"Hedreed raided the fridge behind your back. He won't starve.")}
+    if(rm.a.includes('sleep')&&(h>=23||h<6)){S.sleep=1;S.wakeAt=wakeT();if(here())say('',"Headlead fell asleep. He looks very tired.")}
+    else if(rm.a.includes('sleep')&&S.hp<20){S.sleep=1;S.wakeAt=S.t+240;if(here())say('',"Worn out, Headlead collapsed into sleep.")}
+    else if(rm.a.includes('juice')&&S.hp<45&&S.t>=S.selfFed){st({hp:18});S.selfFed=S.t+300;if(here())say('',G()?"Headlead found himself something to eat. He won't starve.":"Headlead raided the fridge behind your back. He won't starve.")}
     else if(S.t>=S.nextM&&R()<hrs/14)go();
     else if(here()&&S.t>=(S.evT||0)&&R()<hrs*.2){S.evT=S.t+180;flavor()}
     else if(S.t>=S.nextMove){
       const tg=want(),to=stepTo(S.h,tg);S.nextMove=S.t+rnd(60,150);
       if(to!==S.h){const from=S.h,fc=room(from).pos[0],tc=room(to).pos[0];S.h=to;S.arrive=S.t;
         if(to===S.p)pend={t:'in',d:fc>tc?'r':'l'};else if(from===S.p)pend={t:'out',d:tc>fc?'r':'l'};
-        if(from===S.p){if(!G()&&room(tg).k==='roof'&&R()<.6)sayP(pair('invite'),"Hedreed headed toward the roof.");else say('',G()?"Hedreed wandered off somewhere.":`Hedreed walked to the ${room(to).n}.`)}
-        else if(to===S.p){if(R()<.4)sayP(pair('enter'),"Hedreed came in.");else say('',"Hedreed came in.")}}
+        if(from===S.p){if(!G()&&room(tg).k==='roof'&&R()<.6)sayP(pair('invite'),"Headlead headed toward the roof.");else say('',G()?"Headlead wandered off somewhere.":`Headlead walked to the ${room(to).n}.`)}
+        else if(to===S.p){if(R()<.4)sayP(pair('enter'),"Headlead came in.");else say('',"Headlead came in.")}}
     }
   }
   if(G()&&!S.modal&&!S.askNow&&!S.end&&S.t>=S.askAt&&S.h>=0&&!S.sleep){S.askNow=1;S.p=S.h}
@@ -1991,7 +2044,7 @@ function step(dt){
 function crack(){addSt('over',3);logE("His heart split in two");S.crackUntil=S.t+90;S.react={sp:7,until:S.t+90};st({hp:-12,mind:-4});if(S.hp<5)S.hp=5}
 let wantDance=false;
 const EV={cres:[
-  {f:()=>sayP(["Please get rid of that thing in the bedroom.","That is a precious part of my collection. You'll grow fond of him soon enough."],"A strange smell drifts from the bedroom. It's the corpse chunk from some unknown species that Hedreed brought in.")},
+  {f:()=>sayP(["Please get rid of that thing in the bedroom.","That is a precious part of my collection. You'll grow fond of him soon enough."],"A strange smell drifts from the bedroom. It's the corpse chunk from some unknown species that Headlead brought in.")},
   {f:()=>sayP(["…Did you move it again?","The window side gets better sun! Doesn't our friend need some sunbathing too?"],"A long sticky trail runs across the bedroom floor. He must have moved the corpse chunk again.")},
   {ok:()=>S.mind<45,f:()=>{crack();sayP(["…Calm down. If you break the house again, you'll be fixing it yourself this time.","Giving it up for love? Was that ever a choice for things like us?"],"When Franklin came up, the heart on his face split in two. His strength surged to 130%, and his body went into overload.")}},
   {f:()=>sayP(["Please have candy after meals.","Strawberry flavor, they say. I don't know what a strawberry is, but it's delicious!"],"He's rolling a strawberry candy around in his mouth.")},
@@ -2005,7 +2058,7 @@ const EV={cres:[
   {ok:()=>S.love>=60,f:()=>say("I love you.","He looked up at you as if waiting for an answer. With Cresses's face, you couldn't give one.")}
 ]};
 function flavor(){const L=EV[S.map].filter(e=>!e.ok||e.ok());if(L.length)pick(L).f()}
-function vomit(){addSt('hang',6);logE("Hedreed threw up");S.vomit++;st({hp:-8,mind:-6});S.jc=0;return 16}
+function vomit(){addSt('hang',6);logE("Headlead threw up");S.vomit++;st({hp:-8,mind:-6});S.jc=0;return 16}
 function act(k){
   if(!S||S.end||S.modal||!here())return;
   const D=ACT[k];if(!D||(S.cd[k]||0)>S.t)return;
@@ -2061,7 +2114,7 @@ const sensNow=()=>S.backT!=null&&S.t-S.backT<240&&S.h>=0;
 function moveTo(i){
   if(!S||S.end||S.modal||i<0||i===S.p)return;
   S.p=i;const rm=room(i);if(S.h===i&&!S.sleep)S.react={sp:S.love>=50?6:S.love>=25?14:2,until:S.t+30};
-  say('',[G()?'':rm.n+'.',rm.d,S.h===i?(S.sleep?"Hedreed is asleep.":"Hedreed is here."):''].filter(Boolean).join(' '));render();storyCheck();
+  say('',[G()?'':rm.n+'.',rm.d,S.h===i?(S.sleep?"Headlead is asleep.":"Headlead is here."):''].filter(Boolean).join(' '));render();storyCheck();
 }
 function waitBack(){let n=0;while(S.h<0&&n<300&&!S.modal&&!S.end){step(20);n++;checkC()}if(!S.end){render();save()}}
 function finish(k){
@@ -2348,7 +2401,7 @@ const LIT={
     night:{k:[.3,.5,.62],ki:.38,a:[.2,.38,.4],b:[.08,.18,.2],bg:'#0d3438',th:.62,bl:.75}}
 };
 
-/* ---- diorama rooms (scene-assembly / set-dressing: hero cluster at the back, clear floor for Hedreed, blurred foreground framing) ---- */
+/* ---- diorama rooms (scene-assembly / set-dressing: hero cluster at the back, clear floor for Headlead, blurred foreground framing) ---- */
 const hex3a=(s,a)=>{const c=hex3(s);return[c[0],c[1],c[2],a]};
 function shell(o){
   const ed=TC(o.edge||'#2a1c22');
@@ -2530,7 +2583,7 @@ function partPos(e,i,t){const[x0,y0,z0,x1,y1,z1]=e.box,w=x1-x0,h=y1-y0,d=z1-z0,u
   return[x,y,z,a,s]}
 function gl3Frame(now){
   const gl=E3.gl,cv=E3.cv,t=(now-E3.t0)/1000,dt=Math.min(.06,(now-(E3.lastF||now))/1000);E3.lastF=now;
-  const dpr=Math.min(window.devicePixelRatio||1,2)*E3.scale,W=Math.max(2,Math.round(cv.clientWidth*dpr)),Hh=Math.max(2,Math.round(cv.clientHeight*dpr));
+  const dpr=Math.min(window.devicePixelRatio||1,2)*(FP.quality==='low'?.55:FP.quality==='high'?1:E3.scale),W=Math.max(2,Math.round(cv.clientWidth*dpr)),Hh=Math.max(2,Math.round(cv.clientHeight*dpr));
   if(cv.width!==W||cv.height!==Hh||!E3.fb){cv.width=W;cv.height=Hh;gl3Fbos(W,Hh)}
   gl3Build();
   const H=E3.H,L=E3.lit,gy=E3.float?.12+Math.sin(t*1.3)*.08:0;
@@ -2538,8 +2591,8 @@ function gl3Frame(now){
   if(H.moving){const sp=Math.min(dist,1.7*dt);H.x+=dx/dist*sp;H.z+=dz/dist*sp;if(Math.abs(dx)>.02)H.flip=dx>0}
   else if(H.leave!==null){H.vis=false;H.leave=null}
   else if(H.vis&&!S.end&&!S.sleep&&now>(H.next||0)){H.next=now+6000+Math.random()*9000;if(Math.random()<.55)h3Spot()}
-  const CK=window.__cam||{ey:2.5,ez:-2,ty:.32,hf:.16},tk=Math.max(0,Math.min(1,(1.5-W/Hh)/.5)),eye=[.25*Math.sin(t*.12)+(H.vis?H.x*.12:0),5+CK.ey*tk+.05*Math.sin(t*.2),10.2+CK.ez*tk],tgt=[H.vis?H.x*.2:0,.9+CK.ty*tk,-.8];
-  const asp=W/Hh,vf=asp>=1.5?30*Math.PI/180:2*Math.atan(Math.tan(15*Math.PI/180)*1.5*(1-CK.hf*tk)/asp),P=M4.persp(vf,asp,.5,60),Vw=M4.look(eye,tgt,[0,1,0]),VP=M4.mul(P,Vw),camR=[Vw[0],Vw[4],Vw[8]],camU=[Vw[1],Vw[5],Vw[9]];
+  const CK=window.__cam||{ey:2.5,ez:-2,ty:.32,hf:.16},tk=Math.max(0,Math.min(1,(1.5-W/Hh)/.5)),fp=fpActive(),cam=fp?fpStep(dt,now):null,eye=cam?cam.eye:[.25*Math.sin(t*.12)+(H.vis?H.x*.12:0),5+CK.ey*tk+.05*Math.sin(t*.2),10.2+CK.ez*tk],tgt=cam?cam.target:[H.vis?H.x*.2:0,.9+CK.ty*tk,-.8];
+  const asp=W/Hh,vf=asp>=1.5?30*Math.PI/180:2*Math.atan(Math.tan(15*Math.PI/180)*1.5*(1-CK.hf*tk)/asp),P=M4.persp(fp?Math.PI/2.5:vf,asp,fp?.08:.5,60),Vw=M4.look(eye,tgt,[0,1,0]),VP=M4.mul(P,Vw),camR=[Vw[0],Vw[4],Vw[8]],camU=[Vw[1],Vw[5],Vw[9]];
   const bg=hex3(L.bg);gl.bindFramebuffer(gl.FRAMEBUFFER,E3.fb.s.f);gl.viewport(0,0,W,Hh);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
   const p=E3.P,u=p.u;gl.useProgram(p.p);gl.uniformMatrix4fv(u.uVP,false,new Float32Array(VP));gl.uniform3fv(u.uCam,eye);gl.uniform3f(u.uOff,0,0,0);gl.uniform1i(u.uT,0);
@@ -2548,7 +2601,7 @@ function gl3Frame(now){
   const pl=new Float32Array(24),pc=new Float32Array(18);E3.lights.slice(0,6).forEach((l,i)=>{let[x,y,z]=l;if(E3.disco){x+=Math.sin(t*.9+i*2)*1.6;z+=Math.cos(t*.7+i)*1.2}pl.set([x,y,z,l[3]],i*4);pc.set([l[4],l[5],l[6]],i*3)});
   gl.uniform4fv(u.uPL,pl);gl.uniform3fv(u.uPC,pc);
   for(const m of['o','c','e','ce'])for(const q of E3.groups)if(q.mode===m){gl3Mode(m);gl3Draw(q,t)}
-  /* Hedreed: billboard actor (hd-2d: pixel actor on 3D stage) */
+  /* Headlead: billboard actor (hd-2d: pixel actor on 3D stage) */
   let sp=0;if(H.vis){sp=H.moving?3:spr();if(!sp&&!H.moving)H.vis=false}
   if(sp===13&&!reduce)sp=Math.floor(t*3.3)%2?13:15;
   const rv=V3.nrm([camR[0],0,camR[2]]);
@@ -2574,10 +2627,10 @@ function gl3Frame(now){
   gl3Pass(E3.PB,[fb.s.t],fb.q1,x=>gl.uniform1f(x.uTh,L.th||.7));
   for(const k of[1,2]){gl3Pass(E3.PL,[fb.q1.t],fb.q2,x=>gl.uniform2f(x.uD,k/fb.q1.w,0));gl3Pass(E3.PL,[fb.q2.t],fb.q1,x=>gl.uniform2f(x.uD,0,k/fb.q1.h))}
   const gi=E3.mk==='ginos';
-  gl3Pass(E3.PF,[fb.s.t,fb.h1.t,fb.q1.t],null,x=>{gl.uniform1i(x.uS,0);gl.uniform1i(x.uB,1);gl.uniform1i(x.uG,2);gl.uniform2f(x.uFocus,Math.max(.15,Math.min(.85,fy)),.14);
-    gl.uniform1f(x.uBloom,L.bl||.6);gl.uniform3fv(x.uLift,gi?[0,.03,.05]:[.035,0,.04]);gl.uniform3fv(x.uGain,gi?[.97,1.03,1.04]:[1.07,1,.93]);gl.uniform1f(x.uVig,.38)});
+  gl3Pass(E3.PF,[fb.s.t,fb.h1.t,fb.q1.t],null,x=>{gl.uniform1i(x.uS,0);gl.uniform1i(x.uB,1);gl.uniform1i(x.uG,2);gl.uniform2f(x.uFocus,Math.max(.15,Math.min(.85,fy)),fp?1.0:.14);
+    gl.uniform1f(x.uBloom,L.bl||.6);gl.uniform3fv(x.uLift,gi?[0,.03,.05]:[.035,0,.04]);gl.uniform3fv(x.uGain,gi?[.97,1.03,1.04]:[1.07,1,.93]);gl.uniform1f(x.uVig,fp?.20:.38)});
   /* adaptive resolution */
-  E3.ft=E3.ft*.9+dt*1000*.1;if(E3.ft>50&&E3.scale>.5){E3.scale*=.8;E3.ft=30}
+  E3.ft=E3.ft*.9+dt*1000*.1;if(FP.quality==='auto'&&E3.ft>50&&E3.scale>.5){E3.scale*=.8;E3.ft=30}fpAfter()
 }
 function h3Spot(){const H=E3.H,k=room(S.p).k;let x=-2.6+Math.random()*5.2,z=-1.1+Math.random()*2.3;
   if(S.sleep&&(k==='bed'||k==='cocoon')){x=k==='bed'?-1.45:-1.4;z=k==='bed'?-.1:-.8}
@@ -2592,7 +2645,7 @@ function gl3Loop(now){requestAnimationFrame(gl3Loop);if(!E3.ok||!S||$('game').hi
   try{gl3Frame(now)}catch(e){console.warn('3D off',e);E3.ok=false;$('gl').hidden=true;$('bg').hidden=false;render()}}
 
 /* ===== story: RPG-Maker style message window + illustrations ===== */
-const NAMES={h:["Hedreed",'#ff9a8f'],c:["Cresses",'#ffb87a'],g:["Ginos",'#8fd0ff']};
+const NAMES={h:["Headlead",'#ff9a8f'],c:["Cresses",'#ffb87a'],g:["Ginos",'#8fd0ff']};
 const SCN={
   c_pro:{m:'cres',t:"The First Confession",at:'hall',when:()=>true,L:[
     ['',"He made a heart with his hands and said:"],['h',"I love you!",6],['c',"……Excuse me?"],
@@ -2602,7 +2655,7 @@ const SCN={
     ['',"Move between rooms with the arrows or the map, and look after him when you're in the same room. Draw maps in the study to earn money, and you can buy desserts and dolls at the shop."]]},
   c_arma:{m:'cres',t:"That Thing in the Bedroom",at:'bed',when:()=>day()>=2&&hour()>=10&&hour()<20,L:[
     ['',"Something was being dragged along the floor in the bedroom."],
-    ['',"When you went to look, Hedreed was shoving a lump several times his own size into the bedroom."],
+    ['',"When you went to look, Headlead was shoving a lump several times his own size into the bedroom."],
     ['c',"…What is that."],
     ['h',"A souvenir! I picked it up near this planet.",6],
     ['c',"That's a corpse."],
@@ -2620,7 +2673,7 @@ const SCN={
     ['c',"Are you saying that to the stars, or to me?"],
     ['',"He laughed instead of answering. You lent him your head a little longer."],['cg','']]},
   c_party:{m:'cres',t:"The Yellow Bedroom",at:'bed',when:()=>day()>=5&&hour()>=17&&hour()<22,fx:{mind:10,love:4},L:[
-    ['',"Hedreed's bedroom is always mid-party. Yellow decorations dangle in clusters from the ceiling."],
+    ['',"Headlead's bedroom is always mid-party. Yellow decorations dangle in clusters from the ceiling."],
     ['c',"When are you taking these decorations down? They gather dust."],['h',"Take them down! This room must be ready to throw a party at any moment.",13],['cg','party'],
     ['h',"Besides, our friend is in this room too, isn't he? A party must have guests.",6],
     ['c',"…That isn't a guest. It's a corpse."],
@@ -2665,7 +2718,7 @@ const SCN={
     ['',"He didn't answer. He just borrowed your head and looked at the stars for a long time."],
     ...(S.love>=85&&S.mind>=85?[['',"…His heart wavered strangely tonight. As if it wasn't over yet."]]:[])]},
   g_pro:{m:'ginos',t:"The Temporary Gate",when:()=>true,L:[
-    ['',"After sending Cresses off, Hedreed fell apart. Neither Ambrosia's parties nor the medicine from the herbalist's tea shop could hold him together for long."],
+    ['',"After sending Cresses off, Headlead fell apart. Neither Ambrosia's parties nor the medicine from the herbalist's tea shop could hold him together for long."],
     ['g',"Still haven't found a Gate? Just grab anyone, or borrow someone else's."],
     ['h',"I know very well how revolting that would be.",16],['',"He looked like he might tear himself down just as he was."],
     ['g',"…Then I'll do it. Temporary Gate."],['h',"You?",12],
@@ -2703,7 +2756,7 @@ function storyCheck(){
   return false}
 function playScene(L,onEnd,replay){ST={L,i:-1,onEnd,replay,full:'',n:0,tm:null};if(!replay)S.modal='story';openStory();stNext()}
 function openStory(){const o=$('story');o.hidden=false;document.body.style.overflow='hidden';$('chw').hidden=true;$('mbox').classList.remove('res');if(E3.ok&&S&&!$('game').hidden)$('sv').prepend($('gl'));$('cg').hidden=true;$('cgbg').style.backgroundImage='';$('sv').classList.remove('hascg');$('ttl').hidden=true;o.classList.remove('ttlon','shake')}
-function closeStory(){const o=$('story');o.hidden=true;document.body.style.overflow='';if($('gl').parentNode===$('sv'))$('bg').before($('gl'));const s=ST;ST=null;if(s&&!s.replay&&S)S.modal=null;
+function closeStory(){window.speechSynthesis?.cancel();const o=$('story');o.hidden=true;document.body.style.overflow='';if($('gl').parentNode===$('sv'))$('bg').before($('gl'));const s=ST;ST=null;if(s&&!s.replay&&S)S.modal=null;
   if(S){save();render()}if(s&&s.onEnd)s.onEnd()}
 function stCG(k,md){const im=$('cg'),sv=$('sv');im.classList.toggle('old',md==='old');if(!k){im.hidden=true;sv.classList.remove('hascg');$('cgbg').style.backgroundImage='';return}
   const src=CG[k];im.src=src;im.hidden=false;sv.classList.add('hascg');$('cgbg').style.backgroundImage='url("'+src+'")';im.classList.remove('cgin');void im.offsetWidth;im.classList.add('cgin')}
@@ -2724,7 +2777,7 @@ function stNext(){
   if(nm){nb.hidden=false;nb.textContent=nm[0];nb.style.color=nm[1]}else nb.hidden=true;
   if(who==='h'){const n=face||1,src=SPR[n];fc.hidden=false;fc.style.backgroundImage='url("'+src+'")';faceFit(fc,n);if(S&&!ST.replay)S.react={sp:face||1,until:S.t+60}}else fc.hidden=true;
   $('mbox').classList.toggle('narr',!nm);
-  ST.full=txt;ST.n=0;$('more').hidden=true;const el=$('mtxt');
+  fpSpeak(txt,who);ST.full=txt;ST.n=0;$('more').hidden=true;const el=$('mtxt');
   if(reduce){el.textContent=txt;$('more').hidden=false;return}
   el.textContent='';ST.tm=setInterval(()=>{ST.n+=1;el.textContent=ST.full.slice(0,ST.n);if(ST.n>=ST.full.length){clearInterval(ST.tm);ST.tm=null;$('more').hidden=false}},32);
 }
@@ -2756,13 +2809,13 @@ function watch(){const d=Math.floor(S.t/1440);
   else if(d!==S.dayN){const b=S.dayS||{},f=(k,n)=>{const v=Math.round(S[k]-(b[k]??S[k]));return v?`${n} ${v>0?'+':'−'}${Math.abs(v)}`:''};
     const sm=[f('love',"Affection"),f('mind',"Mind"),f('hp',"Stamina")].filter(Boolean).join(' · ');S.dayN=d;S.dayS={love:S.love,mind:S.mind,hp:S.hp};
     logE(`Day ${d+1} has dawned.${sm?' Since yesterday: '+sm:''}`);S.dayCard={d:d+1,sm};daySnap(d+1)}
-  if(S.hp<25&&!S.wHp){S.wHp=1;toast("Hedreed is worn out.")}else if(S.hp>=35)S.wHp=0;
-  if(S.mind<25&&!S.wMd){S.wMd=1;toast("Hedreed's mind is at rock bottom.")}else if(S.mind>=35)S.wMd=0}
+  if(S.hp<25&&!S.wHp){S.wHp=1;toast("Headlead is worn out.")}else if(S.hp>=35)S.wHp=0;
+  if(S.mind<25&&!S.wMd){S.wMd=1;toast("Headlead's mind is at rock bottom.")}else if(S.mind>=35)S.wMd=0}
 /* choice events: {id,m,t,w,cd,ok,L}; a choice line is ['ch',prompt,[{t,fx,set,time,stt,f,after,party,L,r:[[w,fx,time,L]]}]] */
 function partyOut(){const d=M().door??M().entry;S.h=S.p=d;S.arrive=S.t-99;S.nextMove=S.t+60;S.party=day()}
 const CEV=[
   {id:'party',m:'cres',t:"A Forced Party",w:3,cd:2160,ok:()=>hour()>=15&&hour()<21&&S.party!==day()&&S.mind>=30,L:[
-    ['',"There's a racket at the entrance. Hedreed appears before you, scarf fluttering."],['h',"Cresses! There's a party at Ambrosia tonight. You're coming too!",13],
+    ['',"There's a racket at the entrance. Headlead appears before you, scarf fluttering."],['h',"Cresses! There's a party at Ambrosia tonight. You're coming too!",13],
     ['c',"…Again? I've got dough in the oven."],
     ['ch',"What will you do?",[
       {t:"…Let me change first.",fx:{mind:16,love:6,hp:-6},time:180,stt:['high',6],f:partyOut,L:[['',"In the end, you went along. He danced all night, and you leaned against the wall and watched."],['h',"With you here, the party is twice the fun!",6],['c',"…Tell me in advance next time. So I can bring antacids."]]},
@@ -2778,7 +2831,7 @@ const CEV=[
       {t:"\"Get it out yourself, Administrator.\"",fx:{love:-2,mind:3},L:[['h',"Yes, yes. What I brought in, I'll deal with.",14],['',"Grunting and straining went on behind the door for a long time."]]},
       {t:"Suggest moving it to the storeroom.",fx:{love:-5,mind:-4},stt:['hurt',4],L:[['h',"…Our friend belongs in the bedroom, Cresses.",2],['',"In the end it stayed in the bedroom. That night, he sat leaning against it and didn't say a word for a long time."]]}]]]},
   {id:'slime',m:'cres',t:"A Sticky Gift",w:2,cd:2880,ok:()=>day()>=2,L:[
-    ['',"Something sticky and slimy has spilled across the hallway again. Hedreed is standing at the end of it."],['h',"A present! A piece of the same species as our friend in the bedroom. This one's small, so keep it in your room.",6],
+    ['',"Something sticky and slimy has spilled across the hallway again. Headlead is standing at the end of it."],['h',"A present! A piece of the same species as our friend in the bedroom. This one's small, so keep it in your room.",6],
     ['ch','',[
       {t:"…Thank you. I'll accept it, at least.",fx:{love:6,mind:5},L:[['h',"Haha! I knew you'd take it!",6],['',"You put it in a glass jar on the very top shelf. Out of reach."]]},
       {t:"Tell him to throw it out right now.",fx:{love:-3,mind:-2},L:[['h',"…But it's so cute.",2],['',"He hugged it tenderly, carried it to the bedroom, and set it next to the big chunk."]]},
@@ -2874,7 +2927,7 @@ function evCheck(dt){
   S.cevT=S.t+360;S.evStart=S.t;
   const ai=e.at?findK(e.at):-1;if(ai>=0){S.p=S.h=ai;S.arrive=S.t-99}else if(S.h!==S.p){S.h=S.p;S.arrive=S.t-99}S.nextMove=S.t+90;
   logE(`Event · ${e.t}`);h3Reset();render();playScene(e.L,null);ST.title=e.t;return true}
-function askScene(){return[['',`${day()-1} days have passed. Today, too, Hedreed calls you Cresses.`],
+function askScene(){return[['',`${day()-1} days have passed. Today, too, Headlead calls you Cresses.`],
   ['',`His mind is ${Math.round(S.mind)}, his affection for you is ${Math.round(S.love)}, and his dependence on the illusion is ${Math.round(S.dep||0)}.`],['h',"Cresses, what are you thinking so hard about?",1],
   ['ch',"Lift the illusion?",[{t:"Lift the illusion",L:[['',"You slowly began to draw back the illusion."]],after:()=>release()},
     {t:"Not yet… one more day",f:()=>{S.askAt+=1440},L:[['',"You kept the illusion. Just one more day."]]}]]]}
@@ -2929,10 +2982,10 @@ function shopRender(){if(!SHOP||!S)return;S.inv=S.inv||{};S.dolls=S.dolls||[];
   else{const ks=Object.keys(ITEMS).filter(k=>S.inv[k]>0),cg=canGive();
     h=ks.map(k=>`<div class="shi"><div><b>${ITEMS[k].n} <span class="cnt">×${S.inv[k]}</span></b><small>${ITEMS[k].d}</small></div><button data-give="${k}"${cg?'':' disabled'}>Give</button></div>`).join('')||"<p class=\"shm\">Your bag is empty.</p>";
     if(S.dolls.length)h+=`<p class="shm">Dolls in the bedroom: ${S.dolls.map(k=>ITEMS[k].n).join(', ')}</p>`;
-    $('shm').textContent=cg?'':(S.h<0?"Hedreed is on a mission.":S.sleep&&here()?"Hedreed is asleep.":here()?"You can give him another in a little while.":"You can give gifts when you're in the same room as Hedreed.")}
+    $('shm').textContent=cg?'':(S.h<0?"Headlead is on a mission.":S.sleep&&here()?"Headlead is asleep.":here()?"You can give him another in a little while.":"You can give gifts when you're in the same room as Headlead.")}
   setH($('shl'),h)}
 function buy(k){const I=ITEMS[k];S.inv=S.inv||{};S.dolls=S.dolls||[];if(!I||(S.gold||0)<I.p)return;if(I.k==='doll'&&(S.inv[k]||S.dolls.includes(k)))return;
-  S.gold-=I.p;S.inv[k]=(S.inv[k]||0)+1;logE(`Bought · ${I.n} (−${I.p}G)`);save();shopRender();$('shm').textContent=`Bought the ${I.n}. You can give it to Hedreed from your bag.`}
+  S.gold-=I.p;S.inv[k]=(S.inv[k]||0)+1;logE(`Bought · ${I.n} (−${I.p}G)`);save();shopRender();$('shm').textContent=`Bought the ${I.n}. You can give it to Headlead from your bag.`}
 
 /* view */
 const POSE={roof:[1,2,14],roofN:[14,5,12],bed:[1,12,5,0],bedE:[9,12],hall:[1,14,6,5],study:[12,1,5],bath:[12,5],living:[1,5,12,14],kitchen:[11,5,1],
@@ -2967,12 +3020,12 @@ function hudR(){
   setH($('sth'),`<div class="bdg">${b}<span class="more">Details ›</span></div><div class="bars">`+HUDL().map(([k,n,c])=>{const v=Math.round(S[k]||0),w=k==='dep'?v>=70:v<25;return`<div class="sb${w?' warn':''}" style="--c:${c}"><span>${n}</span><i><b style="width:${v}%"></b></i></div>`}).join('')+'</div>')}
 const HUDL=()=>[['hp',"Stamina",'#f6cf57'],['mind',"Mind",'#8fc9bf'],['love',"Affection",'#f39bc6'],...(G()?[['dep',"Dependence",'#b98cf0']]:[])];
 function render(){
-  if(!S)return;
+  if(!S)return;fpUI();
   document.documentElement.dataset.map=S.map;
   const h=hour(),hh=String(Math.floor(h)).padStart(2,'0'),mm=String(Math.floor(S.t%60)).padStart(2,'0');
   $('sub').textContent=`${M().n} · Player: ${M().me}`;
   $('clock').textContent=S.end?"The End":`Day ${day()} ${hh}:${mm}`;
-  $('who').textContent=G()?"Ginos · Hedreed's temporary Gate":"Cresses · Hedreed's Gate";
+  $('who').textContent=G()?"Ginos · Headlead's temporary Gate":"Cresses · Headlead's Gate";
   $('extra').textContent=G()?(S.end?"Illusion lifted":(S.t>=S.askAt?"Day of decision":`${Math.ceil((S.askAt-S.t)/1440)} days until the choice`)):(S.end?"The End":`${Math.max(0,Math.ceil((S.lifeEnd-S.t)/1440))} days left`);
   document.querySelectorAll('#spd button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===S.spd)));
   $('gold').textContent=`${S.gold||0} G`;$('shopb').textContent=`Shop · ${S.gold||0} G`;const ni=Object.values(S.inv||{}).reduce((a,v)=>a+v,0);$('bagb').textContent=ni?`Bag · ${ni}`:"Bag";$('quick').hidden=!!S.end;
@@ -2987,22 +3040,22 @@ function render(){
   pend=null;
   }
   $('tagL').textContent=G()?'':room(S.p).n;
-  $('tagR').textContent=S.end?'':S.h<0?"Hedreed: on a mission":S.h===S.p||G()?'':`Hedreed: ${room(S.h).n}`;
+  $('tagR').textContent=S.end?'':S.h<0?"Headlead: on a mission":S.h===S.p||G()?'':`Headlead: ${room(S.h).n}`;
   hudR();
   setH($('log'),(S.log||[]).map(x=>`<li><time>${tstamp(x.t)}</time><span>${esc(x.m)}</span></li>`).join(''));
   const dl=$('dlg');
-  if(S.end){const E=ENDS[S.end];dl.className='dlg big';setH(dl,`<span class="nm">Hedreed</span><p class="etag">${E.m==='cres'?"Cresses's House":'Tideside'} ${E.n?'END '+E.n:'Ending'}${E.hid?' · Hidden':''} · ${gal().length}/${Object.keys(ENDS).length} found</p><h2>${E.t}</h2><p class="ln">"${E.line}"</p><p class="nr">${E.d}</p>${E.note?`<p class="cw">${E.note}</p>`:''}<button class="again" data-x="menu">Back to title</button>`)}
+  if(S.end){const E=ENDS[S.end];dl.className='dlg big';setH(dl,`<span class="nm">Headlead</span><p class="etag">${E.m==='cres'?"Cresses's House":'Tideside'} ${E.n?'END '+E.n:'Ending'}${E.hid?' · Hidden':''} · ${gal().length}/${Object.keys(ENDS).length} found</p><h2>${E.t}</h2><p class="ln">"${E.line}"</p><p class="nr">${E.d}</p>${E.note?`<p class="cw">${E.note}</p>`:''}<button class="again" data-x="menu">Back to title</button>`)}
 
-  else{dl.className='dlg';setH(dl,(S.me?`<p class="ln">${chip(M().me,G()?'gi':'cr')}"${esc(S.me)}"</p>`:'')+(S.line?`<p class="ln">${chip("Hedreed",'hd')}"${esc(S.line)}"</p>`:'')+`<p class="nr">${esc(S.nar)}</p>`)}
+  else{dl.className='dlg';setH(dl,(S.me?`<p class="ln">${chip(M().me,G()?'gi':'cr')}"${esc(S.me)}"</p>`:'')+(S.line?`<p class="ln">${chip("Headlead",'hd')}"${esc(S.line)}"</p>`:'')+`<p class="nr">${esc(S.nar)}</p>`)}
   let mp='';for(let rr=0;rr<M().rows;rr++)for(let c=0;c<3;c++){const i=at(c,rr);if(i<0){mp+='<span class="cell void"></span>';continue}const rm=room(i);
-    mp+=`<button class="cell${i===S.p?' me':''}" data-r="${i}"${S.end||S.modal?' disabled':''}><b>${G()?(i===S.p?"Me":'&nbsp;'):rm.n}</b><small>${i===S.h?(S.sleep?"Hedreed · asleep":"Hedreed"):''}</small></button>`}
+    mp+=`<button class="cell${i===S.p?' me':''}" data-r="${i}"${S.end||S.modal?' disabled':''}><b>${G()?(i===S.p?"Me":'&nbsp;'):rm.n}</b><small>${i===S.h?(S.sleep?"Headlead · asleep":"Headlead"):''}</small></button>`}
   setH($('mini'),mp);
   const AR={u:'▲',d:'▼',l:'◀',r:'▶'};document.querySelectorAll('#pad button').forEach(b=>{const d=b.dataset.d,j=nb(S.p,d);b.disabled=!!(S.end||S.modal)||j<0;const nmj=j>=0&&!G()?room(j).n:'';b.textContent=AR[d];b.setAttribute('aria-label',j>=0?(G()?{u:"Move up",d:"Move down",l:"Move left",r:"Move right"}[d]:`Go to ${nmj}`):'')});
   let head='',html='';
   if(S.end||S.modal){head=''}
-  else if(S.h<0){head=`Hedreed is on a mission. He'll be back in about ${Math.max(1,Math.ceil((S.mEnd-S.t)/60))}h.`;html="<button class=\"act\" data-x=\"wait\"><b>Wait until he's back</b><small>Skip ahead in time</small></button>"}
-  else if(!here()){head=(G()?"Hedreed is somewhere else.":`Hedreed is in another room: ${room(S.h).n}.`)+(S.sleep?" He's asleep.":'');html=`<button class="act" data-x="find"><b>${G()?'Go to Hedreed':'Go to the '+room(S.h).n}</b><small>You can also tap the map</small></button>`}
-  else{head=(G()?'':`${room(S.p).n} · `)+(S.sleep?"Hedreed is asleep":"With Hedreed")+(sensNow()&&!S.sleep?" · on edge right after a mission":'');
+  else if(S.h<0){head=`Headlead is on a mission. He'll be back in about ${Math.max(1,Math.ceil((S.mEnd-S.t)/60))}h.`;html="<button class=\"act\" data-x=\"wait\"><b>Wait until he's back</b><small>Skip ahead in time</small></button>"}
+  else if(!here()){head=(G()?"Headlead is somewhere else.":`Headlead is in another room: ${room(S.h).n}.`)+(S.sleep?" He's asleep.":'');html=`<button class="act" data-x="find"><b>${G()?'Go to Headlead':'Go to the '+room(S.h).n}</b><small>You can also tap the map</small></button>`}
+  else{head=(G()?'':`${room(S.p).n} · `)+(S.sleep?"Headlead is asleep":"With Headlead")+(sensNow()&&!S.sleep?" · on edge right after a mission":'');
     const ks=S.sleep?['cover','wakeup']:['talk','pat',...room(S.p).a,'sharp',...(G()?['torment']:[])];
     html=ks.map(k=>{const D=ACT[k],cd=(S.cd[k]||0)>S.t,pd=(k==='party'&&S.party===day())||(k==='cake'&&S.cake===day());
       const t=G()&&k==='pancake'?"Imitate Cresses's pancakes":k==='pat'?PATT[patT()][0]:D.t;
@@ -3014,7 +3067,7 @@ function render(){
   const gl=gal();$('galn').textContent=`${gl.length}/${Object.keys(ENDS).length}`;
   setH($('galist'),Object.entries(ENDS).map(([k,E])=>`<li class="${gl.includes(k)?'got':''}"><b>${E.m==='cres'?"Cresses's House"+(E.n?' END '+E.n:''):"Tideside"} · ${gl.includes(k)?E.t:'???'}</b>${E.h}</li>`).join(''));
 }
-/* poke Hedreed: his line in the RPG message window + pose change */
+/* poke Headlead: his line in the RPG message window + pose change */
 const POKE={cres:{hi:[["You're especially kind today, Cresses. I love you!",6],["I can see myself in your lens. Rather handsome, no?",14],["Are you petting me? Haha, carry on!",5]],
   mid:[["Hm? What is it, Cresses?",1],["Don't touch the scarf. The knot is everything.",8],["Don't poke my heart. It tickles!",14],["Coming to the party? …No? How regrettable.",2],["I love you!",6],["I smell cookies. On you.",5]],
   lo:[["What do you want.",2],["…What brings you here, of all people?",1],["Don't poke me. Not that it hurts.",8]],
@@ -3164,6 +3217,39 @@ document.addEventListener('keydown',e=>{if(!S||$('game').hidden||e.target.closes
   if(d){e.preventDefault();moveTo(nb(S.p,d))}});
 setInterval(()=>{if(!S||S.end||S.modal||ST||SHOP||WIN||!S.spd||document.hidden||$('game').hidden)return;step(4*[0,1,2,4][S.spd]);checkC();if(S.end)return;if(dayCard())return;if(storyCheck())return;if(evCheck(4*[0,1,2,4][S.spd]))return;render();if(wantDance){wantDance=false;dance()}if(++tick%10===0)save()},500);
 for(let i=1;i<=16;i++){if(i===4)continue;const im=new Image();im.src=SPR[i]}
+
+
+/* Immersive first-person camera, using the original WebGL rooms. */
+const FP={on:true,wide:false,x:0,z:2.08,yaw:0,pitch:-.035,room:'',keys:new Set(),drag:null,quality:'auto',voice:false,lastNote:0,spoken:''};
+try{FP.on=localStorage.getItem('headlead-view')!=='diorama';FP.quality=localStorage.getItem('headlead-quality')||'auto';FP.voice=localStorage.getItem('headlead-voice')==='1'}catch(e){}
+if(!['auto','high','low'].includes(FP.quality))FP.quality='auto';
+const FEN=window.HLANG==='en',ftext=(ko,en)=>FEN?en:ko,fc=(v,a,b)=>Math.max(a,Math.min(b,v));
+function fpActive(){return FP.on&&E3.ok&&S&&!S.end&&!ST&&!$('game').hidden}
+function fpInput(){return fpActive()&&!S.modal&&!WIN&&!SHOP}
+function fpPref(k,v){try{localStorage.setItem('headlead-'+k,v)}catch(e){}}
+function fpReset(){FP.x=0;FP.z=2.08;FP.yaw=0;FP.pitch=-.035;FP.keys.clear();$('fpInspectNote').hidden=true}
+function fpUI(){const a=!!fpActive();document.documentElement.classList.toggle('fp-active',a);$('fpHud').hidden=!a;$('fpToggle').disabled=!E3.ok;if(!E3.ok)$('fpsmeter').textContent=ftext('2D 모드','2D mode');$('fpWide').textContent=FP.wide?ftext('기본 화면','Normal view'):ftext('화면 확대','Expand view');$('fpWide').setAttribute('aria-pressed',String(FP.wide));document.documentElement.classList.toggle('fp-wide',FP.wide&&!!S&&!$('game').hidden);$('fpToggle').textContent=a?ftext('1인칭 · ON','First person · ON'):ftext('1인칭 보기','First person');$('fpToggle').setAttribute('aria-pressed',String(a));$('fpHelp').textContent=a?ftext('WASD 이동 · 화면 드래그 시점 · 방향표로 방 이동','WASD walk · drag to look · arrows change rooms'):ftext('기존 디오라마 보기','Original diorama view');$('fpQuality').textContent=ftext('화질: ','Quality: ')+({auto:ftext('자동','Auto'),high:ftext('높음','High'),low:ftext('낮음','Low')}[FP.quality]);$('fpVoice').textContent=FP.voice?ftext('음성 ON','Voice ON'):ftext('음성 OFF','Voice OFF');$('fpVoice').setAttribute('aria-pressed',String(FP.voice));$('fpVoice').disabled=!('speechSynthesis' in window);$('fpInspect').textContent=ftext('관찰','Inspect');$('fpInteract').textContent=ftext('대화 [E]','Talk [E]')}
+function fpStep(dt,now){const key=S.map+':'+S.p;if(FP.room!==key){FP.room=key;fpReset()}if(!fpInput())FP.keys.clear();let f=Number(FP.keys.has('w'))-Number(FP.keys.has('s')),r=Number(FP.keys.has('d'))-Number(FP.keys.has('a'));const l=Math.hypot(f,r)||1;
+// The original rooms are open-front dioramas. Stay on the front walkable strip, away from furnishings.
+if(f||r){const v=dt*1.8/l;let nx=fc(FP.x+(Math.sin(FP.yaw)*f+Math.cos(FP.yaw)*r)*v,-2.65,2.65),nz=fc(FP.z+(-Math.cos(FP.yaw)*f+Math.sin(FP.yaw)*r)*v,.85,2.18);const h=E3.H;if(!h.vis||Math.hypot(nx-h.x,nz-h.z)>.68||Math.hypot(nx-h.x,nz-h.z)>Math.hypot(FP.x-h.x,FP.z-h.z)){FP.x=nx;FP.z=nz}}
+const bob=reduce||!(f||r)?0:Math.sin(now*.012)*.025;return {eye:[FP.x,1.63+bob,FP.z],target:[FP.x+Math.sin(FP.yaw)*Math.cos(FP.pitch),1.63+bob+Math.sin(FP.pitch),FP.z-Math.cos(FP.yaw)*Math.cos(FP.pitch)]}}
+function fpAim(){const cv=$('gl'),h=E3.hb,near=here()&&h&&cv.clientWidth/2>=h.l&&cv.clientWidth/2<=h.r&&cv.clientHeight/2>=h.t&&cv.clientHeight/2<=h.b;return !!near}
+function fpAfter(){if(!fpActive())return;document.documentElement.style.setProperty('--fp-mood',S.mind<25?'#4f102d8c':S.mind<45?'#21183d77':'#140b2044');const a=fpAim();$('fpReticle').classList.toggle('near',a);$('fpHint').hidden=!a;$('fpHint').textContent=ftext('E · 헤드리드와 대화','E · Talk to Headlead');$('fpInteract').disabled=!here()||!fpInput();$('fpsmeter').textContent=Math.round(1000/Math.max(1,E3.ft))+' FPS'}
+function fpTalk(){if(!fpInput()||!here())return;if(S.sleep){poke();return}act('talk')}
+function fpInspect(){if(!fpInput())return;const m=room(S.p),note=$('fpInspectNote');note.textContent=m.n+'\n'+(m.d||ftext('주위를 천천히 살펴보았다.','You look around slowly.'));note.hidden=false;clearTimeout(FP.lastNote);FP.lastNote=setTimeout(()=>note.hidden=true,4500)}
+function fpSpeak(txt,who){if(!FP.voice||!('speechSynthesis' in window)||!txt||!['h','c','g'].includes(who))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=FEN?'en-US':'ko-KR';u.rate=who==='h'?.94:1;u.pitch=who==='h'?.82:who==='g'?.96:1.02;u.volume=.8;const voices=speechSynthesis.getVoices(),v=voices.find(x=>x.lang.toLowerCase().startsWith(FEN?'en':'ko'));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+$('fpToggle').onclick=()=>{if(!E3.ok)return;FP.on=!FP.on;fpPref('view',FP.on?'first':'diorama');fpReset();fpUI()};
+$('fpWide').onclick=()=>{FP.wide=!FP.wide;fpUI()};
+$('fpQuality').onclick=()=>{FP.quality={auto:'high',high:'low',low:'auto'}[FP.quality];fpPref('quality',FP.quality);E3.scale=FP.quality==='low'?.55:1;E3.ft=16;fpUI()};
+$('fpVoice').onclick=()=>{FP.voice=!FP.voice;fpPref('voice',FP.voice?'1':'0');if(!FP.voice)window.speechSynthesis?.cancel();else fpSpeak(ftext('사랑한다네!','I love you!'),'h');fpUI()};
+$('fpInteract').onclick=fpTalk;$('fpInspect').onclick=fpInspect;
+for(const b of $('fpHud').querySelectorAll('[data-walk]')){b.addEventListener('pointerdown',e=>{if(!fpInput())return;e.preventDefault();b.setPointerCapture(e.pointerId);FP.keys.add(b.dataset.walk)});for(const k of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,()=>FP.keys.delete(b.dataset.walk))}
+const fpCanvas=$('gl');fpCanvas.addEventListener('pointerdown',e=>{if(!fpInput()||e.button!==0)return;FP.drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};fpCanvas.setPointerCapture(e.pointerId)});
+fpCanvas.addEventListener('pointermove',e=>{if(!FP.drag||FP.drag.id!==e.pointerId||!fpInput())return;const dx=e.clientX-FP.drag.x,dy=e.clientY-FP.drag.y;FP.drag.x=e.clientX;FP.drag.y=e.clientY;if(Math.abs(dx)+Math.abs(dy)>1)FP.drag.moved=true;FP.yaw=fc(FP.yaw+dx*.004,-1.05,1.05);FP.pitch=fc(FP.pitch-dy*.004,-.65,.55)});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])fpCanvas.addEventListener(ev,e=>{if(FP.drag?.id===e.pointerId){FP.wasDrag=FP.drag.moved;FP.drag=null;setTimeout(()=>FP.wasDrag=false,150)}});
+fpCanvas.addEventListener('click',e=>{if(fpActive()&&FP.wasDrag){e.stopImmediatePropagation();e.preventDefault()}},true);
+document.addEventListener('keydown',e=>{if(!fpInput()||e.target.closest('input,textarea,select'))return;const k=e.key.toLowerCase();if('wasd'.includes(k)&&k.length===1){FP.keys.add(k);e.preventDefault();e.stopImmediatePropagation()}else if(k==='e'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fpTalk()}else if(k==='f'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fpInspect()}},true);
+document.addEventListener('keyup',e=>FP.keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>FP.keys.clear());document.addEventListener('visibilitychange',()=>{FP.keys.clear();if(document.hidden)window.speechSynthesis?.cancel()});
 
 if(gl3Init($('gl'))){for(let i=1;i<=16;i++){if(i===4)continue;const im=new Image();im.onload=()=>{if(!E3.ok)return;const c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,0,0,512,512);const T=gl3Up(c,true,false),gl=E3.gl;gl.bindTexture(gl.TEXTURE_2D,T.t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);E3.spr[i]=T};im.src=SPR[i]}
   $('bg').hidden=true;$('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();E3.ok=false;$('gl').hidden=true;$('bg').hidden=false;if(S)render()});requestAnimationFrame(gl3Loop)}
